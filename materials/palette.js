@@ -1,0 +1,29 @@
+// Cheerful pastel palette. Every object color in the game is a hex constant defined here.
+export const COLORS = {
+  sky: 0xbfe9ff,
+  fog: 0xe3f5ff,
+  sea: 0x8fd8ff,
+  sand: 0xf6dfa8,
+  grass: 0xffffff, // tinted by the grass texture
+  trunk: 0xb7835a,
+  leaves: [0x5fcf7d, 0x8be36a, 0x45c28f, 0xffa8c8],
+  sun: 0xffe45e,
+  cloud: 0xffffff,
+  wall: 0xfff0d6,
+  roofRed: 0xff8a7a,
+  roofBlue: 0x6aa7ff,
+  woodDark: 0xb9824f,
+  stone: 0xe8e2f0,
+  water: 0x6ec6ff,
+  stage: [0xffd966, 0xff9ebb, 0x7cc7ff, 0x8ee3b0], // one color per level
+  skin: [0xffd7b5, 0xf1b98a, 0xc98b5e, 0x8d5a3b],
+  hair: [0x4a2f27, 0x1f1a1a, 0xe0a24a, 0x7a4b2a],
+  shirts: [0x5aa9ff, 0xff7fb0, 0xffc83d, 0x59d18f, 0xb48cff],
+  shorts: 0x6a7bd9,
+  cheek: 0xff9aa8,
+  eye: 0x2b2340,
+  injury: 0xff7f8a,
+  burn: 0xff8a5c,
+  green: 0x3ed07a,
+  white: 0xffffff,
+};

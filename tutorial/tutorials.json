@@ -1,0 +1,268 @@
+{
+ "source": "Flat Stan First Aid Book, 'A First Aid Guide for our younger children' by Simon Ferris (2015). Emergency number changed from 999 (UK) to 123 (Egypt ambulance); check with the medical teammate.",
+ "topics": [
+  {
+   "id": "what",
+   "emoji": "💚",
+   "title": "What is first aid?",
+   "color": "#3ed07a",
+   "steps": [
+    {
+     "cap": "First aid is the help you give someone who is hurt, upset or poorly.",
+     "cam": "wide",
+     "setup": "standSad",
+     "act": "comfort"
+    },
+    {
+     "cap": "We can all help mums, dads, brothers, sisters, grandparents, neighbours and friends.",
+     "cam": "wide",
+     "setup": "group",
+     "act": "wave"
+    },
+    {
+     "cap": "And they can help you! That is good first aid. Well done!",
+     "cam": "wide",
+     "setup": "group",
+     "act": "cheer"
+    }
+   ]
+  },
+  {
+   "id": "help",
+   "emoji": "📣",
+   "title": "Ways to get help",
+   "color": "#ff9d5c",
+   "steps": [
+    {
+     "cap": "You can shout HELP as loud as you can!",
+     "cam": "hero",
+     "setup": "standSad",
+     "act": "shout"
+    },
+    {
+     "cap": "You can go and get an adult.",
+     "cam": "wide",
+     "setup": "standSad",
+     "act": "getAdult"
+    },
+    {
+     "cap": "You could call 123 and ask for an ambulance.",
+     "cam": "phone",
+     "setup": "standSad",
+     "act": "dial"
+    },
+    {
+     "cap": "Tell them your name, where you are and what has happened. Keep calm and stay on the phone.",
+     "cam": "hero",
+     "setup": "standSad",
+     "act": "chips"
+    },
+    {
+     "cap": "A friend could go and get an adult while you stay with the hurt person.",
+     "cam": "wide",
+     "setup": "standSad",
+     "act": "friendGoes"
+    }
+   ]
+  },
+  {
+   "id": "emergency",
+   "emoji": "🚑",
+   "title": "What to do in an emergency",
+   "color": "#ff6b6b",
+   "steps": [
+    {
+     "cap": "If someone is hurt, ill or upset, try to get help from an adult.",
+     "cam": "wide",
+     "setup": "standSad",
+     "act": "getAdult"
+    },
+    {
+     "cap": "Dial 123 on the phone.",
+     "note": "In the UK the number is 999.",
+     "cam": "phone",
+     "setup": "standSad",
+     "act": "dial"
+    },
+    {
+     "cap": "Tell the person who answers your name, where you are and what has happened. They will send someone to help you.",
+     "cam": "wide",
+     "setup": "standSad",
+     "act": "chipsAmbulance"
+    }
+   ]
+  },
+  {
+   "id": "bleeding",
+   "emoji": "🩹",
+   "title": "Someone is bleeding",
+   "color": "#ff7aa8",
+   "steps": [
+    {
+     "cap": "If it is a small cut, help cover it with a plaster.",
+     "cam": "arm",
+     "setup": "cutSmall",
+     "act": "plaster",
+     "zoom": "wrap",
+     "zoomLabel": "Cover the cut"
+    },
+    {
+     "cap": "If it is a big cut, get a bandage and help the hurt person hold it on the cut tightly.",
+     "cam": "arm",
+     "setup": "cutBig",
+     "act": "bandage",
+     "zoom": "wrap",
+     "zoomLabel": "Wrap it snug"
+    },
+    {
+     "cap": "If you cannot find a bandage you could use something like a towel or scarf.",
+     "cam": "arm",
+     "setup": "cutBig",
+     "act": "towelScarf",
+     "zoom": "wrap",
+     "zoomLabel": "Press with a clean cloth"
+    },
+    {
+     "cap": "Try to get help from an adult or dial 123.",
+     "cam": "wide",
+     "setup": "cutBig",
+     "act": "getAdult"
+    }
+   ]
+  },
+  {
+   "id": "nose",
+   "emoji": "👃",
+   "title": "A nose bleed",
+   "color": "#4aa3ff",
+   "steps": [
+    {
+     "cap": "Ask them to sit down and keep calm.",
+     "cam": "wide",
+     "setup": "nose",
+     "act": "sitDown"
+    },
+    {
+     "cap": "Tell them to lean forward slightly and hold the soft part of the nose with their finger and thumb.",
+     "cam": "face",
+     "setup": "noseSit",
+     "act": "pinch",
+     "zoom": "pinch",
+     "zoomLabel": "Pinch the soft part"
+    },
+    {
+     "cap": "If the bleeding does not stop, get some help from an adult.",
+     "cam": "wide",
+     "setup": "noseSitPinch",
+     "act": "getAdult"
+    },
+    {
+     "cap": "Tell them not to blow their nose or pick it, because it might start to bleed again.",
+     "cam": "face",
+     "setup": "noseSitPinch",
+     "act": "dontBlow"
+    }
+   ]
+  },
+  {
+   "id": "choking",
+   "emoji": "😮",
+   "title": "Someone is choking",
+   "color": "#ffb400",
+   "steps": [
+    {
+     "cap": "Sometimes people get things stuck in their throats and they cannot breathe. This is dangerous.",
+     "cam": "wide",
+     "setup": "choke",
+     "act": "cough"
+    },
+    {
+     "cap": "Stand behind them and slap them in the middle of the back 5 times.",
+     "cam": "chokeBack",
+     "setup": "chokeBehind",
+     "act": "slaps",
+     "zoom": "slap",
+     "zoomLabel": "Slap with the heel of the hand",
+     "zoomMode": "full"
+    },
+    {
+     "cap": "Still choking, and you are big enough? Stand behind them, put your arms around the top of their tummy and squeeze hard 5 times.",
+     "cam": "chokeFront",
+     "setup": "chokeBehind",
+     "act": "squeeze",
+     "zoom": "squeeze",
+     "zoomLabel": "Arms around the tummy",
+     "zoomMode": "full"
+    },
+    {
+     "cap": "If they keep choking or collapse, shout HELP, get an adult and dial 123.",
+     "cam": "wide",
+     "setup": "choke",
+     "act": "collapseHelp"
+    }
+   ]
+  },
+  {
+   "id": "burn",
+   "emoji": "🔥",
+   "title": "Someone is burnt",
+   "color": "#ff7a3d",
+   "steps": [
+    {
+     "cap": "Hot liquids and flames are very dangerous and can burn.",
+     "cam": "wide",
+     "setup": "burn",
+     "act": "ouchBurn"
+    },
+    {
+     "cap": "Help them put the burnt part under cold running water for 10 minutes. Use a tap, a shower or even a hose pipe.",
+     "cam": "hands",
+     "setup": "burnArm",
+     "act": "coolTap",
+     "zoom": "water",
+     "zoomLabel": "Cool water on the burn"
+    },
+    {
+     "cap": "If you cannot use running water, use a cold drink, a bucket or a bowl of water.",
+     "cam": "hands",
+     "setup": "burnArm",
+     "act": "bucket",
+     "zoom": "water",
+     "zoomLabel": "Cool water on the burn"
+    },
+    {
+     "cap": "Do NOT remove anything stuck to the burn. Get help from an adult or dial 123.",
+     "cam": "wide",
+     "setup": "burn",
+     "act": "dontRemove"
+    }
+   ]
+  },
+  {
+   "id": "bump",
+   "emoji": "🧊",
+   "title": "A lump or bump",
+   "color": "#6fe0d2",
+   "steps": [
+    {
+     "cap": "Help someone with a lump, bump or bruise by holding something cool on the hurt place.",
+     "cam": "face",
+     "setup": "bump",
+     "act": "coolBump"
+    },
+    {
+     "cap": "You could use a wet towel, or wrap some ice in a towel.",
+     "cam": "face",
+     "setup": "bump",
+     "act": "wrapIce"
+    },
+    {
+     "cap": "Do NOT put ice or anything frozen straight onto their skin. Get help from an adult or dial 123.",
+     "cam": "face",
+     "setup": "bump",
+     "act": "noIce"
+    }
+   ]
+  }
+ ]
+}

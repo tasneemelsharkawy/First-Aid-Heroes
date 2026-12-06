@@ -1,0 +1,101 @@
+{
+  "country": { "name": "Egypt", "ambulance": "123", "police": "122" },
+  "levels": [
+    {
+      "id": "help",
+      "title": "Call for Help",
+      "emoji": "📞",
+      "place": "The Park",
+      "story": "Mia tumbled off the swing! Be a hero and get help.",
+      "injury": "fall",
+      "steps": [
+        { "say": "Mia fell and can't get up. What should you do first?", "action": "callGrownup",
+          "items": [ {"kind":"speech","label":"Call a grown-up","ok":true}, {"kind":"ball","label":"Keep playing"}, {"kind":"leaf","label":"Walk away"} ],
+          "hint": "Grown-ups know what to do. Shout loudly and bring one over!",
+          "source": "Flat Stan: get an adult / shout for help" },
+        { "say": "Time to call the ambulance. Which number is it in Egypt?", "action": "dial",
+          "items": [ {"kind":"key122","label":"122"}, {"kind":"key123","label":"123","ok":true}, {"kind":"key999","label":"999"} ],
+          "hint": "In Egypt the ambulance is 123. 122 is the police and 999 is for other countries.",
+          "source": "Egyptian Ambulance Organization (123) - verify with medical teammate" },
+        { "say": "Tell the helper where you are and what happened. Stay calm!", "action": "talk",
+          "items": [ {"kind":"speech","label":"Talk calmly","ok":true}, {"kind":"hangup","label":"Hang up fast"}, {"kind":"ball","label":"Play a game"} ],
+          "hint": "Speak slowly: say where you are and what happened.",
+          "source": "NHS / Red Cross: tell the call-handler the place and what happened" },
+        { "say": "Stay on the phone until the helper says it is OK to hang up.", "action": "hangup",
+          "items": [ {"kind":"hangup","label":"Helper says OK: hang up","ok":true}, {"kind":"ball","label":"Run away"} ],
+          "hint": "Keep the phone line open until the helper says you can finish.",
+          "source": "Flat Stan: keep calm and stay on the phone" }
+      ]
+    },
+    {
+      "id": "knee",
+      "title": "Scraped Knee",
+      "emoji": "🩹",
+      "place": "The Playground",
+      "story": "Leo scraped his knee on the playground. Let's clean and cover it!",
+      "injury": "knee",
+      "steps": [
+        { "say": "First, clean hands! Which one helps?", "action": "washHands",
+          "items": [ {"kind":"soap","label":"Soap","ok":true}, {"kind":"leaf","label":"A leaf"}, {"kind":"ball","label":"A ball"} ],
+          "hint": "Wash your hands with soap before you touch a wound.",
+          "source": "https://www.redcross.org/take-a-class/first-aid" },
+        { "say": "The knee is bleeding a little. Press it gently.", "action": "pressCloth",
+          "items": [ {"kind":"sock","label":"Dirty sock"}, {"kind":"cloth","label":"Clean cloth","ok":true}, {"kind":"leaf","label":"A leaf"} ],
+          "hint": "Use a clean cloth and press gently until it stops bleeding.",
+          "source": "https://www.nhs.uk/conditions/cuts-and-grazes/" },
+        { "say": "Rinse the scrape with clean water.", "action": "rinse",
+          "items": [ {"kind":"puddle","label":"Muddy puddle"}, {"kind":"tap","label":"Clean tap water","ok":true} ],
+          "hint": "Clean running water washes dirt away. Muddy water makes it worse!",
+          "source": "https://www.nhs.uk/conditions/cuts-and-grazes/" },
+        { "say": "Last step: cover it up!", "action": "bandageKnee",
+          "items": [ {"kind":"butter","label":"Butter"}, {"kind":"bandage","label":"Bandage","ok":true}, {"kind":"leaf","label":"A leaf"} ],
+          "hint": "A clean bandage keeps germs out.",
+          "source": "https://www.nhs.uk/conditions/cuts-and-grazes/" }
+      ]
+    },
+    {
+      "id": "nose",
+      "title": "Nosebleed",
+      "emoji": "👃",
+      "place": "The School",
+      "story": "Sara has a nosebleed at school. Stay calm and help!",
+      "injury": "nose",
+      "steps": [
+        { "say": "How should Sara sit? Pick the right pose.", "action": "leanForward",
+          "items": [ {"kind":"cardBack","label":"Head back"}, {"kind":"cardFwd","label":"Lean forward","ok":true} ],
+          "hint": "Lean forward so the blood does not run down the throat.",
+          "source": "https://www.nhs.uk/conditions/nosebleed/" },
+        { "say": "Pinch the soft part of the nose.", "action": "pinchNose",
+          "items": [ {"kind":"tissue","label":"Stuff tissue in"}, {"kind":"fingers","label":"Pinch softly","ok":true} ],
+          "hint": "Pinch the soft part. Do not stuff tissue inside the nose.",
+          "source": "https://www.nhs.uk/conditions/nosebleed/ ; tissue hint: UPMC (single source)" },
+        { "say": "Keep pinching and wait. How long? Use the clock!", "action": "timeLapse",
+          "items": [ {"kind":"clock","label":"Wait 10 minutes","ok":true}, {"kind":"ball","label":"Peek every second"} ],
+          "hint": "Keep pinching for about 10 minutes without peeking.",
+          "source": "https://www.nhs.uk/conditions/nosebleed/" }
+      ]
+    },
+    {
+      "id": "burn",
+      "title": "Small Burn",
+      "emoji": "🔥",
+      "place": "The Kitchen",
+      "story": "Omar touched a hot kettle! Cool it down the right way.",
+      "injury": "burn",
+      "steps": [
+        { "say": "Cool the burn! What helps most?", "action": "coolBurn",
+          "items": [ {"kind":"ice","label":"Ice"}, {"kind":"butter","label":"Butter"}, {"kind":"tap","label":"Cool running water","ok":true} ],
+          "hint": "Cool running water for at least 10 minutes. No ice, no butter!",
+          "source": "https://www.nhs.uk/conditions/burns-and-scalds/ ; Flat Stan booklet and Red Cross Child Care First Aid say 10 minutes (NHS says 20)" },
+        { "say": "Cover the burn loosely.", "action": "coverBurn",
+          "items": [ {"kind":"cling","label":"Cling film","ok":true}, {"kind":"butter","label":"Butter"}, {"kind":"sock","label":"Fluffy sock"} ],
+          "hint": "Loosely cover with cling film or a clean non-fluffy cover.",
+          "source": "https://www.nhs.uk/conditions/burns-and-scalds/" },
+        { "say": "Tell a grown-up and see a doctor.", "action": "doctor",
+          "items": [ {"kind":"doctor","label":"Get the doctor","ok":true}, {"kind":"ball","label":"Ignore it"} ],
+          "hint": "Always tell a grown-up about a burn so a doctor can check it.",
+          "source": "https://www.nhs.uk/conditions/burns-and-scalds/" }
+      ]
+    }
+  ]
+}

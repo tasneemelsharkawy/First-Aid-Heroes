@@ -1,0 +1,14 @@
+{
+  "name": "first-aid-heroes",
+  "version": "0.1.0",
+  "description": "First Aid Heroes: a Three.js game that teaches children basic first aid (CSCI452 project prototype)",
+  "private": true,
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "textures": "python3 tools/make_textures.py"
+  },
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.187.0"
+  }
+}
