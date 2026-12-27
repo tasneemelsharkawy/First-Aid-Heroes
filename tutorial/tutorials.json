@@ -1,5 +1,5 @@
 {
- "source": "Flat Stan First Aid Book, 'A First Aid Guide for our younger children' by Simon Ferris (2015). Emergency number changed from 999 (UK) to 123 (Egypt ambulance); check with the medical teammate.",
+ "source": "Flat Stan First Aid Book, 'A First Aid Guide for our younger children' by Simon Ferris (2015). Emergency number changed from 999 (UK) to 123 (Egypt ambulance); check with the medical teammate. CPR, recovery position, broken bone, bee sting and heat lessons: NHS (nhs.uk), St John Ambulance (sja.org.uk) and British Red Cross first aid pages, read December 2026; check with the medical teammate.",
  "topics": [
   {
    "id": "what",
@@ -179,7 +179,7 @@
     {
      "cap": "Stand behind them and slap them in the middle of the back 5 times.",
      "cam": "chokeBack",
-     "setup": "chokeBehind",
+     "setup": "chokeSlap",
      "act": "slaps",
      "zoom": "slap",
      "zoomLabel": "Slap with the heel of the hand",
@@ -261,6 +261,201 @@
      "cam": "face",
      "setup": "bump",
      "act": "noIce"
+    }
+   ]
+  },
+  {
+   "id": "cpr",
+   "emoji": "❤️",
+   "title": "CPR",
+   "color": "#ff4b6e",
+   "steps": [
+    {
+     "cap": "Someone is lying still? Check it is safe to go close. Then ask loudly: Are you alright?",
+     "cam": "floor",
+     "setup": "lying",
+     "act": "askLoud"
+    },
+    {
+     "cap": "Tap their shoulders gently. Do they wake up?",
+     "cam": "shoulder",
+     "setup": "lyingKneel",
+     "act": "shake"
+    },
+    {
+     "cap": "No answer? Look, listen and feel if they are breathing, for up to 10 seconds.",
+     "cam": "chest",
+     "setup": "lyingKneel",
+     "act": "lookListenFeel"
+    },
+    {
+     "cap": "Not breathing, or only gasping? Shout HELP, get an adult and call 123.",
+     "cam": "floor",
+     "setup": "lying",
+     "act": "shoutPhone"
+    },
+    {
+     "cap": "Kneel next to them. Put one hand on top of the other, in the middle of the chest.",
+     "cam": "chest",
+     "setup": "lyingKneel",
+     "act": "handsOnChest",
+     "zoom": "cpr",
+     "zoomLabel": "Middle of the chest"
+    },
+    {
+     "cap": "Push hard and fast: 2 pushes every second. Do not stop until help comes.",
+     "cam": "chest",
+     "setup": "lyingKneel",
+     "act": "compress",
+     "zoom": "cpr",
+     "zoomLabel": "Push down, then let it come up",
+     "note": "People who are trained can give rescue breaths too."
+    },
+    {
+     "cap": "An AED is a box that helps a heart. It talks! An adult turns it on and does what it says.",
+     "cam": "floor",
+     "setup": "lyingKneel",
+     "act": "aed"
+    }
+   ]
+  },
+  {
+   "id": "recovery",
+   "emoji": "😴",
+   "title": "Won't wake up, but breathing",
+   "color": "#8a7dff",
+   "steps": [
+    {
+     "cap": "They don't wake up, but the chest goes up and down. They are breathing!",
+     "cam": "chest",
+     "setup": "lyingKneel",
+     "act": "stillBreathing"
+    },
+    {
+     "cap": "An adult or trained helper rolls them onto their side. This keeps the mouth clear so air can get in.",
+     "cam": "floor",
+     "setup": "lyingKneel",
+     "act": "rollSide"
+    },
+    {
+     "cap": "Tilt the head back a little. The top knee is bent, so they do not roll over.",
+     "cam": "floor",
+     "setup": "onSide",
+     "act": "sideCheck"
+    },
+    {
+     "cap": "Call 123. Stay with them and keep watching their breathing. If it stops, start CPR.",
+     "cam": "floor",
+     "setup": "onSide",
+     "act": "sideCall"
+    }
+   ]
+  },
+  {
+   "id": "broken",
+   "emoji": "🦴",
+   "title": "A broken bone",
+   "color": "#b9a5ff",
+   "steps": [
+    {
+     "cap": "After a fall, does it hurt a lot, swell or look bent? The bone may be broken. Tell them to keep still.",
+     "cam": "face",
+     "setup": "armHurt",
+     "act": "keepStill"
+    },
+    {
+     "cap": "Hold it up with something soft, like a cushion or a jumper. Do NOT pull it straight.",
+     "cam": "face",
+     "setup": "armHurt",
+     "act": "cushionArm"
+    },
+    {
+     "cap": "For an arm, an adult can make a sling from a big cloth.",
+     "cam": "face",
+     "setup": "armHurt",
+     "act": "slingArm"
+    },
+    {
+     "cap": "Tell an adult: they need a doctor. If it is a leg, do not move them. Call 123.",
+     "cam": "wide",
+     "setup": "armHurt",
+     "act": "getAdult"
+    }
+   ]
+  },
+  {
+   "id": "sting",
+   "emoji": "🐝",
+   "title": "A bee sting",
+   "color": "#ffc233",
+   "steps": [
+    {
+     "cap": "Ouch! A bee can leave its sting in the skin. Move away from the bees and tell an adult.",
+     "cam": "face",
+     "setup": "stung0",
+     "act": "beeSting"
+    },
+    {
+     "cap": "Scrape the sting out sideways with a card or a fingernail. Do NOT squeeze it.",
+     "cam": "arm",
+     "setup": "stung",
+     "act": "scrape"
+    },
+    {
+     "cap": "Wash the skin with soap and water.",
+     "cam": "hands",
+     "setup": "stungOut",
+     "act": "washSting"
+    },
+    {
+     "cap": "Hold a cold wet cloth, or ice in a towel, on it for at least 10 minutes.",
+     "cam": "arm",
+     "setup": "stungOut",
+     "act": "coolSting"
+    },
+    {
+     "cap": "Swollen face or lips, or hard to breathe? This is an emergency. Call 123 right away!",
+     "cam": "wide",
+     "setup": "stungOut",
+     "act": "stingDanger"
+    }
+   ]
+  },
+  {
+   "id": "heat",
+   "emoji": "☀️",
+   "title": "Too hot in the sun",
+   "color": "#ff9a3d",
+   "steps": [
+    {
+     "cap": "Too much sun can make you dizzy, sweaty, sick and give you a headache.",
+     "cam": "wide",
+     "setup": "hot",
+     "act": "hotSigns"
+    },
+    {
+     "cap": "Take them to a cool place, in the shade. Take off extra clothes, like a jacket.",
+     "cam": "wide",
+     "setup": "hot",
+     "act": "toShade"
+    },
+    {
+     "cap": "Help them lie down and lift their feet up a little.",
+     "cam": "floor",
+     "setup": "shade",
+     "act": "feetUp"
+    },
+    {
+     "cap": "Give them water to drink. Wet their skin with cool water and fan them.",
+     "cam": "wide",
+     "setup": "shadeSit",
+     "act": "drinkFan"
+    },
+    {
+     "cap": "Not better after 30 minutes, very confused, or fainting? Call 123.",
+     "cam": "wide",
+     "setup": "shadeSit",
+     "act": "heat123"
     }
    ]
   }

@@ -1,3 +1,4 @@
+@font-face { font-family:'Baloo Bhaijaan 2'; src:url('../i18n/arabic-font.woff2') format('woff2'); font-weight:400 800; }
 :root { --ink:#3a3358; --pink:#ff7aa8; --blue:#5aa9ff; --green:#3ed07a; --yellow:#ffd23f; --purple:#b48cff; --orange:#ff9d5c; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin:0; height:100%; overflow:hidden; background:#bfe9ff; font-family:'Fredoka','Trebuchet MS','Comic Sans MS',sans-serif; color:var(--ink); }
@@ -37,6 +38,7 @@ html, body { margin:0; height:100%; overflow:hidden; background:#bfe9ff; font-fa
 /* hint toast */
 #toast { position:absolute; bottom:22px; left:50%; transform:translateX(-50%); background:#fff6e0; border:5px solid var(--orange); border-radius:28px; padding:12px 26px; font-size:22px; font-weight:600;
   max-width:min(680px,92vw); text-align:center; box-shadow:0 8px 0 rgba(58,51,88,.2); animation:pop .35s cubic-bezier(.3,1.6,.5,1); }
+#toast.bad { background:#ffe3e5; border-color:#f0303f; color:#b3121f; }
 #toast.good { background:#e5fff0; border-color:var(--green); }
 
 /* hub pins */
@@ -73,10 +75,17 @@ html, body { margin:0; height:100%; overflow:hidden; background:#bfe9ff; font-fa
   padding:4px 18px; box-shadow:0 6px 0 rgba(58,51,88,.25); animation:burstIn .45s cubic-bezier(.3,1.7,.5,1); white-space:nowrap; pointer-events:none; }
 @keyframes burstIn { from { scale:.2; opacity:0; } to { scale:1; opacity:1; } }
 
-/* toy phone */
-#phone { position:absolute; right:3vw; bottom:150px; width:150px; background:#4a4a6a; border:5px solid #fff; border-radius:26px; padding:10px; box-shadow:0 10px 0 rgba(58,51,88,.3); animation:pop2 .4s both; }
-#phone .screen { background:#b9ffd8; border-radius:10px; height:42px; font-size:28px; font-weight:700; text-align:center; line-height:42px; letter-spacing:4px; margin-bottom:8px; }
-#phone .keys { display:grid; grid-template-columns:repeat(3,1fr); gap:5px; } #phone i { font-style:normal; text-align:center; background:#fff; border-radius:8px; padding:4px 0; font-weight:700; } #phone i.on { background:var(--yellow); }
+/* the phone in the lessons */
+#phone { position:absolute; right:3vw; bottom:150px; width:172px; background:#17182b; border-radius:32px; padding:7px; box-shadow:0 0 0 2px #4b4d6b, 0 10px 0 rgba(58,51,88,.3); animation:pop2 .4s both; }
+#phone::before, #phone::after { content:''; position:absolute; right:-5px; top:78px; width:4px; height:40px; background:#4b4d6b; border-radius:0 3px 3px 0; } #phone::after { top:auto; right:auto; left:-5px; top:66px; height:26px; border-radius:3px 0 0 3px; }
+#phone .glass { background:linear-gradient(#f7f9ff,#dfe8ff); border-radius:26px; padding:7px 13px 8px; height:316px; display:flex; flex-direction:column; align-items:center; overflow:hidden; color:var(--ink); }
+#phone .top { width:100%; display:flex; justify-content:space-between; align-items:center; font-size:11px; font-weight:700; } #phone .cam { width:44px; height:13px; background:#17182b; border-radius:9px; } #phone .bat { width:20px; height:10px; border:2px solid currentColor; border-radius:4px; background:linear-gradient(90deg,#3ed07a 75%,transparent 75%); }
+#phone .number { height:44px; margin-top:6px; font-size:32px; line-height:44px; font-weight:700; letter-spacing:3px; } #phone .number small { display:block; font-size:16px; line-height:24px; letter-spacing:0; font-weight:600; }
+#phone .keys { display:grid; grid-template-columns:repeat(3,42px); gap:5px 9px; } #phone i { font-style:normal; width:42px; height:42px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(58,51,88,.25); display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:19px; line-height:1; font-weight:700; transition:background .15s, transform .15s; } #phone i small { font-size:7px; font-weight:600; letter-spacing:1px; min-height:7px; opacity:.6; } #phone i.on { background:#8fc4ff; transform:scale(.9); }
+#phone .call { width:44px; height:44px; margin-top:7px; border-radius:50%; background:#2fc466; display:grid; place-items:center; font-size:20px; transition:transform .15s; flex:none; } #phone .call.on { transform:scale(.85); } #phone .call.end { background:#ff4b5c; rotate:135deg; margin-top:auto; }
+#phone .home-line { width:58px; height:4px; border-radius:3px; background:currentColor; opacity:.5; margin-top:8px; flex:none; }
+#phone .calling { background:linear-gradient(#3a4a8c,#232a55); color:#fff; } #phone .calling .keys { display:none; } #phone .calling .number { height:auto; margin-top:26px; line-height:1.2; text-align:center; } #phone .who { display:grid; place-items:center; width:78px; height:78px; margin:0 auto 12px; border-radius:50%; background:#fff; font-size:42px; animation:ringing .5s infinite alternate; }
+@keyframes ringing { to { box-shadow:0 0 0 12px rgba(255,255,255,.22); } }
 
 /* lesson caption */
 #cap { pointer-events:auto; position:absolute; left:50%; bottom:18px; transform:translateX(-50%); width:min(760px,94vw); background:#fff; border:5px solid var(--blue); border-radius:30px; padding:14px 22px 12px; box-shadow:0 8px 0 rgba(58,51,88,.22); text-align:center; z-index:10; }
@@ -92,7 +101,7 @@ html, body { margin:0; height:100%; overflow:hidden; background:#bfe9ff; font-fa
 .mcard:hover { transform:translateY(-4px) rotate(-1.5deg); } .mcard span { font-size:54px; display:block; } .mcard b { display:block; font-size:24px; } .mcard small { opacity:.7; font-size:16px; }
 .mcard.small { width:clamp(120px,19vw,170px); padding:10px; } .mcard.small span { font-size:36px; } .mcard.small b { font-size:15px; line-height:1.15; }
 .mcard em { position:absolute; top:-8px; right:-6px; background:var(--green); color:#fff; border-radius:50%; width:30px; height:30px; font-style:normal; line-height:30px; border:3px solid #fff; }
-.topics .cards { gap:12px; }
+.topics .cards { gap:12px; } .panel.topics { max-width:min(1040px,94vw); }
 
 /* hero creator panel */
 #creator { position:absolute; top:78px; left:14px; bottom:14px; width:min(330px,46vw); overflow:auto; background:rgba(255,255,255,.96); border:5px solid var(--pink); border-radius:28px; padding:12px 16px 16px; box-shadow:0 8px 0 rgba(58,51,88,.2); pointer-events:auto; }
@@ -179,3 +188,67 @@ html, body { margin:0; height:100%; overflow:hidden; background:#bfe9ff; font-fa
 @keyframes kitPop { from { transform:scale(.6); opacity:0 } to { transform:scale(1); opacity:1 } }
 .kit-emoji { font-size:40px; line-height:1; margin-bottom:6px; }
 .kit-name { font:600 13px Fredoka, sans-serif; color:#3a3358; }
+
+/* ---- Kit Hunt on-screen arrows ---- */
+#maze-pad { position:absolute; right:22px; bottom:22px; display:grid; grid-template-columns:repeat(3,62px); grid-template-rows:repeat(2,62px); gap:8px; }
+#maze-pad.hidden { display:none; }
+#maze-pad button { border:4px solid #fff; border-radius:18px; background:#4aa3ff; color:#fff; font-size:26px; line-height:1; padding:0; cursor:pointer; box-shadow:0 5px 0 rgba(58,51,88,.3); touch-action:none; user-select:none; }
+#maze-pad button:active { transform:translateY(4px); box-shadow:0 1px 0 rgba(58,51,88,.3); }
+#maze-pad .up { grid-area:1/2; } #maze-pad .left { grid-area:2/1; } #maze-pad .down { grid-area:2/2; } #maze-pad .right { grid-area:2/3; }
+#maze-view { position:absolute; right:22px; bottom:178px; z-index:9; } #maze-view.hidden { display:none; }
+#maze-help { position:absolute; left:50%; bottom:16px; transform:translateX(-50%); width:min(760px,94vw); max-height:52vh; overflow:auto; background:#fff; border:6px solid #ff6b7a; border-radius:32px; padding:14px 20px 16px; box-shadow:0 8px 0 rgba(58,51,88,.22); z-index:10; }
+#maze-help h2 { margin:0 0 12px; font-size:clamp(18px,2.5vw,25px); line-height:1.25; text-align:center; } #maze-help h2 i { font-style:normal; margin-right:8px; } #maze-help .opts { margin:0; gap:9px; }
+#maze-help .opt { padding:7px 14px; font-size:clamp(16px,2vw,20px); } #maze-help .opt i { background:#fff; font-size:22px; } #maze-help .done { text-align:center; } #maze-help .done b { display:block; font-size:clamp(20px,3vw,28px); color:#22a565; } #maze-help .done span { font-size:clamp(16px,2vw,20px); }
+#maze-help .cpr { display:flex; align-items:center; gap:20px; } #maze-help .cpr > div { flex:1; } #maze-help .count { font-size:30px; font-weight:700; } #maze-help .bar { height:14px; border-radius:9px; background:#ffe1e5; overflow:hidden; margin:4px 0 8px; } #maze-help .bar i { display:block; height:100%; width:0; background:#ff4b5c; border-radius:9px; } #maze-help .tip { font-size:17px; min-height:44px; }
+#maze-help .heart { border:6px solid #ff4b5c; background:#fff0f2; border-radius:50%; width:128px; height:128px; flex:none; font-size:46px; line-height:1; cursor:pointer; touch-action:none; user-select:none; animation:maze-beat .545s ease-in-out infinite; } #maze-help .heart b { display:block; font:700 17px Fredoka,sans-serif; color:#d92a3e; } #maze-help .heart:active { background:#ff9aa6; }
+@keyframes maze-beat { 0%,60%,100% { transform:scale(1); } 20% { transform:scale(1.13); } }
+#say.side { left:22px; top:auto; bottom:22px; transform:none; max-width:260px; flex-direction:column; text-align:center; border-radius:28px; padding:16px; animation:none !important; }
+@media (max-width:1000px) { #say.side { max-width:calc(100vw - 260px); font-size:15px; } #say.side .face { display:none; } }
+@media (max-width:600px) { #say.side { left:12px; right:12px; top:76px; bottom:auto; max-width:none; padding:10px 14px; } }
+
+/* ---- Story mode ---- */
+#story-card { position:absolute; left:50%; bottom:18px; transform:translateX(-50%); width:min(860px,94vw); background:#fff; border:5px solid var(--c); border-radius:30px; padding:20px 24px 12px; box-shadow:0 8px 0 rgba(58,51,88,.22); z-index:10; }
+#story-card .who { position:absolute; top:-24px; left:22px; background:var(--c); color:#fff; border:4px solid #fff; border-radius:999px; padding:2px 18px 2px 6px; font-weight:700; font-size:19px; display:flex; align-items:center; gap:8px; }
+#story-card .who span { font-size:24px; background:#fff; border-radius:50%; width:34px; height:34px; display:grid; place-items:center; }
+#story-card p { margin:4px 0 6px; font-size:clamp(18px,2.4vw,27px); font-weight:600; line-height:1.35; text-align:center; }
+#story-card p span { border-radius:8px; padding:0 3px; opacity:.5; transition:background .1s; } #story-card p span.read { opacity:1; } #story-card p span.now { opacity:1; background:var(--yellow); }
+#story-card .row { display:flex; align-items:center; gap:10px; } #story-card .line { flex:1; height:10px; border-radius:9px; background:#e4def5; overflow:hidden; } #story-card .line i { display:block; height:100%; background:var(--c); border-radius:9px; }
+#story-banner { position:absolute; left:50%; top:42%; transform:translate(-50%,-50%); background:#fff; border:7px solid var(--yellow); border-radius:44px; padding:22px 54px 28px; text-align:center; box-shadow:0 14px 0 rgba(58,51,88,.25); width:max-content; max-width:92vw; }
+#story-banner small { display:block; font-size:22px; font-weight:700; color:#8a63ff; } #story-banner span { display:block; font-size:74px; line-height:1.15; } #story-banner b { font-size:clamp(28px,5vw,50px); line-height:1.1; }
+.logo .pic { -webkit-text-fill-color:#000; color:#000; }
+.story-lang { display:flex; gap:8px; justify-content:center; margin-bottom:6px; } .story-lang button { font:inherit; font-weight:700; font-size:18px; color:var(--ink); background:#f0ecff; border:4px solid #d9d2f2; border-radius:999px; padding:4px 18px; cursor:pointer; } .story-lang button.on { background:#8a63ff; border-color:#8a63ff; color:#fff; }
+[lang=ar] .logo { line-height:1.35; font-size:clamp(30px,5vw,50px); } [lang=ar] .panel, [lang=ar] #story-card, [lang=ar] #cap, [lang=ar] #maze-help, [lang=ar] #say { line-height:1.35; } [lang=ar] .panel p { margin-block:4px 10px; }
+[lang=ar] { font-family:'Baloo Bhaijaan 2','Segoe UI','Tahoma','Noto Sans Arabic','Geeza Pro',Arial,sans-serif; } [lang=ar] * { font-family:inherit !important; } #story-card[dir=rtl] .who { left:auto; right:22px; padding:2px 6px 2px 18px; flex-direction:row-reverse; } [dir=rtl] .opt { text-align:right !important; } [dir=rtl] .score { float:left !important; direction:ltr; }
+.story-list p { margin:0 0 12px; } .story-list .cards { gap:12px; } .story-list .logo, .story-medal .logo { font-size:clamp(32px,5vw,50px); }
+.story-row { display:flex; gap:14px; justify-content:center; flex-wrap:wrap; margin-top:16px; } .story-note { display:block; margin-top:14px; font-size:13px; line-height:1.35; opacity:.65; }
+.story-quiz .score { float:right; font-weight:700; font-size:20px; } .story-quiz h2 { margin:14px 0 16px; font-size:clamp(22px,3.2vw,32px); clear:both; } .story-quiz .opts { display:grid; gap:12px; margin-bottom:16px; }
+.story-quiz .opt { font:inherit; font-weight:600; font-size:clamp(17px,2.2vw,22px); text-align:left; color:var(--ink); background:#f7f5ff; border:4px solid #d9d2f2; border-radius:22px; padding:10px 16px; cursor:pointer; display:flex; align-items:center; gap:14px; }
+.story-quiz .opt i { font-style:normal; background:#8a63ff; color:#fff; border-radius:50%; width:36px; height:36px; display:grid; place-items:center; flex:none; } .story-quiz .opt:hover { border-color:#8a63ff; }
+.story-quiz .opt.no, .story-quiz .opt.no:hover { background:#ff5a66; border-color:#d81f2e; color:#fff; cursor:default; animation:wrong .4s; } .story-quiz .opt.no i { background:#fff !important; font-size:0 !important; } .story-quiz .opt.no i::after { content:'✖'; font-size:20px; color:#d81f2e; } @keyframes wrong { 25% { transform:translateX(-7px); } 50% { transform:translateX(6px); } 75% { transform:translateX(-4px); } } .story-quiz .opt.yes { background:#e2fbec; border-color:var(--green); }
+.story-medal .big { font-size:96px; line-height:1; } .story-medal p { margin:4px 0; } .story-medal .name { font-size:32px; font-weight:700; } .story-medal .shout { color:#22a565; font-weight:700; }
+@media (max-width:900px) { #story-card { padding:18px 14px 10px; } #story-card .btn.small { padding:5px 13px; font-size:16px; } }
+
+/* the call button's handset is white; in the maze, messages stay clear of the arrows */
+#phone .call { color:transparent; text-shadow:0 0 0 #fff; }
+#ui:has(#maze-pad:not(.hidden)) #toast { bottom:auto; top:92px; }
+/* small phone screens */
+@media (max-width:560px) {
+  #ui:not(:has(#maze-pad:not(.hidden))) #say { width:max-content; } #ui:has(#maze-pad:not(.hidden)) #toast { top:170px; width:80vw; } #say .face { flex:none; }
+  .pill { white-space:normal; max-width:29vw; font-size:12px; line-height:1.15; padding:3px 7px; border-radius:14px; text-align:center; }
+  #cap { padding:14px 12px 10px; } #cap .btn.small { padding:5px 12px; font-size:16px; white-space:nowrap; } #cap .capdots { gap:4px; } #cap .capdots * { width:8px; height:8px; }
+  .pin .card { min-width:76px; padding:3px 6px 4px; border-width:3px; border-radius:16px; } .pin .big { font-size:20px; } .pin b { font-size:12px; } .pin .stars { font-size:11px; }
+}
+/* in a level the question sits in the top row, between the buttons, so the faces below stay free */
+@media (min-width:901px) {
+  #ui:has(#dots:not(.hidden)) #say:not(.low):not(.side) { top:12px; max-width:min(720px, calc(100vw - 500px)); padding:8px 22px 8px 10px; font-size:22px; line-height:1.2; }
+  #ui:has(#dots:not(.hidden)) #say:not(.low):not(.side) .face { width:48px; height:48px; font-size:28px; }
+}
+#ui:has(#dots:not(.hidden)) #toast { bottom:8px; padding:7px 22px; font-size:19px; width:max-content; max-width:92vw; box-sizing:border-box; }
+@media (max-width:900px) { #ui:has(#dots:not(.hidden)) #toast { font-size:16px; } }
+/* long names of answers use two lines, so neighbours do not touch */
+@media (min-width:561px) { .pill { width:max-content; max-width:215px; box-sizing:border-box; white-space:normal; text-wrap:balance; text-align:center; line-height:1.15; border-radius:24px; } }
+/* language buttons, and Arabic from right to left */
+.menu-foot { display:flex; align-items:center; justify-content:center; gap:26px; flex-wrap:wrap; margin-top:10px; } .menu-foot .story-lang { margin:0; } .menu-foot .btn-link { margin:0; }
+[dir=rtl] .chip:not(#dots), [dir=rtl] #phone, [dir=rtl] #maze-pad, [dir=rtl] .count { direction:ltr; }
+[dir=rtl] #cap .chip2 { left:auto; right:22px; } [dir=rtl] #creator input { margin:0 6px 0 0; } [dir=rtl] #maze-help h2 i { margin:0 0 0 8px; }
+.panel .menu-foot { margin-top:14px; } @media (max-height:760px) { .panel.wide .mcard:not(.small) { padding-block:8px; } .panel.wide .mcard:not(.small) span { font-size:38px; line-height:1.15; } }

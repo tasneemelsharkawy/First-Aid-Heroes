@@ -23,6 +23,27 @@ export function unlockAudio() {
   } catch (e) { /* audio is optional */ }
 }
 
+/** Plays a recorded voice (MP3 bytes). Returns { done, stop, time, ended }, or null when the computer cannot play it. */
+export async function playVoice(data, speed = 1) {
+  unlockAudio();
+  if (!ctx) return null;
+  try {
+    const buffer = await ctx.decodeAudioData(data);
+    if (ctx.state !== 'running') await Promise.race([ctx.resume(), new Promise((r) => setTimeout(r, 400))]);
+    if (ctx.state !== 'running') return null;
+    const src = ctx.createBufferSource(), vol = ctx.createGain();
+    src.buffer = buffer; src.playbackRate.value = speed;
+    const level = () => { vol.gain.value = sound.on ? 1 : 0; };   // the speaker button also works in the middle of a sentence
+    level(); const watch = setInterval(level, 120);
+    src.connect(vol).connect(ctx.destination);
+    const from = ctx.currentTime;
+    const clip = { ended: false, time: () => ctx.currentTime - from, stop: () => { try { src.stop(); } catch (e) { /* already over */ } } };
+    clip.done = new Promise((r) => { src.onended = () => { clip.ended = true; clearInterval(watch); r(); }; });
+    src.start();
+    return clip;
+  } catch (e) { return null; }
+}
+
 export const sfx = {
   pop: () => blip(620, 0, 0.1, 'triangle'),
   good: () => { blip(523, 0, 0.12, 'triangle'); blip(784, 0.1, 0.2, 'triangle'); },

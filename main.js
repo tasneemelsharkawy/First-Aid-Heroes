@@ -13,7 +13,9 @@ import { createEngine } from './engine/engine.js';
 import { createStudio } from './scene/studio.js';
 import { createTutorial } from './tutorial/tutorial.js';
 import { createMaze } from './maze/maze.js';
+import { createStory } from './story/story.js';
 import { look, OPTIONS, saveLook } from './characters/hero.js';
+import { tr, lang, onLang } from './i18n/lang.js';
 import TUT from './tutorial/tutorials.json';
 const TUT_STEPS = (t) => TUT.topics[t].steps.length;
 
@@ -26,6 +28,7 @@ const engine = createEngine({ scene, camera, controls, stages, hud });
 const studio = createStudio(scene);
 const tutorial = createTutorial({ scene, camera, controls, studio, hud, flyCamera: engine.flyCamera });
 const maze = createMaze({ scene, camera, controls, hud, onDone: () => transition(showMenu) });
+const story = createStory({ scene, camera, controls, hud, flyCamera: engine.flyCamera, onExit: () => transition(() => { story.stop(); showMenu(); }) });
 
 createPicker(renderer.domElement, camera, {
   getTargets: engine.getTargets,
@@ -38,7 +41,6 @@ createPicker(renderer.domElement, camera, {
 let savedHero = false;
 try { savedHero = !!localStorage.getItem('fah-hero'); } catch (e) { /* ignore */ }
 
-// soft pastel curtain so moving between screens feels like turning a storybook page
 const curtain = document.createElement('div');
 curtain.id = 'curtain';
 document.getElementById('ui').append(curtain);
@@ -59,21 +61,19 @@ function showMenu() {
   engine.menuView();
   hud.showMenu({
     name: look.name,
+    onLanguage: showMenu,
     onLearn: () => transition(() => tutorial.open(showMenu)),
     onPlay: () => transition(() => engine.goHub()),
     onHero: () => transition(openCreator),
     onWheel: () => transition(() => hud.showWheel({
+      topics: TUT.topics,
       onBack: showMenu,
-      onLearn: (topicIdx) => transition(() => {
-        tutorial.open(showMenu);
-        // open the chosen topic after the topics menu renders
-        setTimeout(() => tutorial.playAt(topicIdx, 0), 150);
-      }),
+      onLearn: (topicIdx) => transition(() => tutorial.openAt(topicIdx, showMenu)),
     })),
     onMaze: () => transition(() => maze.start()),
+    onStory: () => transition(() => story.start()),
     onRestart: () => {
       try {
-        // Remove every fah-* key from storage so a reload starts from scratch
         localStorage.removeItem('fah-hero');
         localStorage.removeItem('fah-learned');
         localStorage.removeItem('fah-progress');
@@ -81,11 +81,10 @@ function showMenu() {
         const toRemove = [];
         for (let i = 0; i < localStorage.length; i++) {
           const k = localStorage.key(i);
-          if (k && k.startsWith('fah-')) toRemove.push(k);
+          if (k && k.startsWith('fah-') && k !== 'fah-lang') toRemove.push(k);
         }
         toRemove.forEach((k) => localStorage.removeItem(k));
       } catch (e) { /* ignore */ }
-      // Cache-busted reload - works inside artifact iframes where plain reload sometimes serves the same JS module
       const base = location.pathname;
       location.replace(base + '?r=' + Date.now());
     },
@@ -105,13 +104,46 @@ engine.onMenu = () => transition(showMenu);
 
 // HUD buttons
 hud.homeBtn.onclick = () => {
-  if (tutorial.isActive()) { if (tutorial.hasTopic()) tutorial.backToTopics(); else { transition(showMenu); } }
+  if (story.isActive()) { if (story.isReading()) story.chapters(); else transition(() => { story.stop(); showMenu(); }); }
+  else if (tutorial.isActive()) { if (tutorial.hasTopic()) tutorial.backToTopics(); else { transition(showMenu); } }
   else if (engine.state.mode === 'level') transition(() => engine.goHub());
   else if (maze.isActive && maze.isActive()) transition(() => { maze.stop(); showMenu(); });
   else transition(showMenu);
 };
 
 hud.soundBtn.onclick = () => { sound.on = !sound.on; hud.soundBtn.textContent = sound.on ? '🔊' : '🔇'; };
+
+// Dark mode (night-time look for the 3D town): swaps the sky, the fog and the
+// lights for a cool moonlit palette. Remembered between visits.
+const DAY = {
+  bg: scene.background.clone(),
+  fog: scene.fog.color.clone(),
+  ambientC: lights.ambient.color.clone(), ambientI: lights.ambient.intensity,
+  sunC: lights.sun.color.clone(), sunI: lights.sun.intensity,
+};
+const NIGHT = {
+  bg: new THREE.Color(0x0a1230),          // deep navy sky
+  fog: new THREE.Color(0x121a38),         // slightly lighter fog so distance still fades
+  ambientC: new THREE.Color(0x9bb4ff), ambientI: 0.55,   // cool moonlight fill
+  sunC: new THREE.Color(0xa7c0ff), sunI: 0.9,            // the sun becomes a dim moon
+};
+function applyDark(on) {
+  const p = on ? NIGHT : DAY;
+  scene.background.copy(p.bg);
+  scene.fog.color.copy(p.fog);
+  lights.ambient.color.copy(p.ambientC); lights.ambient.intensity = p.ambientI;
+  lights.sun.color.copy(p.sunC);         lights.sun.intensity     = p.sunI;
+  hud.darkBtn.textContent = on ? '☀️' : '🌙';
+  hud.darkBtn.title = tr(on ? 'Day mode' : 'Night mode');
+}
+let darkOn = false;
+try { darkOn = localStorage.getItem('fah-dark') === '1'; } catch (e) { /* ignore */ }
+onLang(() => applyDark(darkOn));
+hud.darkBtn.onclick = () => {
+  darkOn = !darkOn;
+  applyDark(darkOn);
+  try { localStorage.setItem('fah-dark', darkOn ? '1' : '0'); } catch (e) { /* ignore */ }
+};
 
 // ------- global keyboard: the whole game responds to the keyboard -------
 // Esc: go back/home. Enter/Space: trigger the primary button in the current
@@ -126,13 +158,11 @@ window.addEventListener('keydown', (ev) => {
   if (ev.key === 'Escape') { hud.homeBtn.click(); ev.preventDefault(); return; }
 
   if (ev.key === 'Enter' || ev.key === ' ') {
-    // Press the most-prominent button in the active overlay (last .btn is usually "Next"/"Go")
     const btns = document.querySelectorAll('#ui .overlay .btn, #ui .cap .btn, #ui .say .btn');
     if (btns.length) {
       const target = btns[btns.length - 1];
       target.click(); ev.preventDefault(); return;
     }
-    // In Play / Hub Enter does nothing special (keep for future use).
   }
 
   if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') {
@@ -140,7 +170,7 @@ window.addEventListener('keydown', (ev) => {
       // Buttons in the tutorial caption: first is back, last is next
       const row = document.querySelectorAll('#cap .btn');
       if (row.length >= 2) {
-        const btn = ev.key === 'ArrowRight' ? row[row.length - 1] : row[0];
+        const btn = (ev.key === 'ArrowRight') !== lang.ar ? row[row.length - 1] : row[0];
         if (!btn.disabled) { btn.click(); ev.preventDefault(); }
       }
     }
@@ -167,7 +197,6 @@ const DEBUG = new URLSearchParams(location.search).has('debug');
 let last = performance.now(), t = 0;
 function loop() {
   const now = performance.now();
-  // debug mode advances game time faster so slow software renderers can be tested quickly
   const dt = DEBUG ? 0.12 : Math.min((now - last) / 1000, 0.05);
   last = now;
   t += dt;
@@ -183,9 +212,6 @@ function loop() {
     lights.spot.intensity += (0 - lights.spot.intensity) * 0.1;
   }
   controls.update();
-  // When the Kit Hunt maze is active, forcibly re-apply the first-person
-  // camera AFTER OrbitControls' update() - otherwise it damps the camera back
-  // to its own idea of position/target and ruins the POV.
   maze.applyCamera && maze.applyCamera();
   hud.update();
   renderer.render(scene, camera);
@@ -194,4 +220,4 @@ function loop() {
 }
 loop();
 
-if (DEBUG) window.__fah = { tutorialSteps: (t) => TUT_STEPS(t), engine, camera, controls, scene, tutorial, hud, showMenu, openCreator }; // test hook only
+if (DEBUG) window.__fah = { tutorialSteps: (t) => TUT_STEPS(t), engine, camera, controls, scene, tutorial, hud, maze, story, showMenu, openCreator }; // test hook only

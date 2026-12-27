@@ -12,12 +12,11 @@ export function createScene(container) {
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(COLORS.sky);
-  scene.fog = new THREE.Fog(COLORS.fog, 90, 200);
+  scene.fog = new THREE.Fog(COLORS.fog, 110, 220);
 
   const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 400);
   camera.position.set(0, 44, 50);
 
-  // OrbitControls: rotate, pan and zoom. Limits keep children from getting lost.
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.dampingFactor = 0.08;

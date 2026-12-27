@@ -77,7 +77,6 @@ export function createPicker(canvas, camera, { getTargets, onHover, onPick, cont
     if (!drag) return;
     const picked = drag.obj;
     const ctrl = drag.ctrlEnabled;
-    // Return the visual to its tray slot; the action animation takes over from there
     picked.position.copy(drag.origin);
     drag = null;
     canvas.style.cursor = hovered ? 'grab' : 'default';

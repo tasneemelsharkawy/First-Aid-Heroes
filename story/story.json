@@ -1,0 +1,549 @@
+{
+ "title": "The First Aid Adventure: The Little Heroes Club",
+ "note": "This is an adapted educational story, not a substitute for certified first-aid training. Emergency number 123 is Egypt's ambulance number. Choking and severe bleeding require age-appropriate, trained intervention.",
+ "missions": [
+  {
+   "id": "box",
+   "emoji": "🎁",
+   "title": "The Green Box",
+   "lines": [
+    {
+     "who": "Narrator",
+     "text": "The First Aid Adventure: The Little Heroes Club!",
+     "act": "hello",
+     "cam": "far"
+    },
+    {
+     "who": "Narrator",
+     "text": "Meet Titi Sherry, Bakkar, Snohy and their teacher, Fatota.",
+     "act": "names",
+     "cam": "wide"
+    },
+    {
+     "who": "Narrator",
+     "text": "The children are playing in the school garden when they discover a mysterious green box.",
+     "act": "discover",
+     "cam": "wide"
+    },
+    {
+     "who": "Narrator",
+     "text": "On it, there is a message:",
+     "act": "boxGlow",
+     "cam": "box"
+    },
+    {
+     "who": "Narrator",
+     "text": "Welcome to the Little Heroes Club! Complete 8 first-aid challenges to become a First Aid Hero!",
+     "act": "boxGlow",
+     "cam": "box"
+    }
+   ]
+  },
+  {
+   "id": "what",
+   "emoji": "💚",
+   "title": "What is First Aid?",
+   "number": 1,
+   "lines": [
+    {
+     "who": "Narrator",
+     "text": "Suddenly, Bakkar trips while playing.",
+     "act": "trip",
+     "cam": "wide"
+    },
+    {
+     "who": "Bakkar",
+     "text": "Ouch! My knee!",
+     "act": "knee",
+     "cam": "mid"
+    },
+    {
+     "who": "Narrator",
+     "text": "Titi Sherry runs towards him.",
+     "act": "lilyRuns",
+     "cam": "wide"
+    },
+    {
+     "who": "Titi Sherry",
+     "text": "Don't worry! First aid means helping someone who is hurt, upset or feeling poorly.",
+     "act": "comfort",
+     "cam": "mid"
+    },
+    {
+     "who": "Narrator",
+     "text": "Fatota smiles and explains:",
+     "act": "teacherComes",
+     "cam": "wide"
+    },
+    {
+     "who": "Fatota",
+     "text": "First aid is the help we give someone who needs it.",
+     "act": "teacherTalks",
+     "cam": "wide"
+    },
+    {
+     "who": "Fatota",
+     "text": "Everyone can help family, neighbours and friends.",
+     "act": "everyone",
+     "cam": "wide"
+    },
+    {
+     "who": "Fatota",
+     "text": "Remember, other people can help you too!",
+     "act": "helpYou",
+     "cam": "wide"
+    },
+    {
+     "who": "Titi Sherry",
+     "text": "Anyone can be a little hero!",
+     "act": "cheer",
+     "cam": "wide"
+    }
+   ]
+  },
+  {
+   "id": "help",
+   "emoji": "📣",
+   "title": "How Can We Get Help?",
+   "number": 2,
+   "lines": [
+    {
+     "who": "Narrator",
+     "text": "While the children are playing, Snohy notices another child who needs help.",
+     "act": "notice",
+     "cam": "wide"
+    },
+    {
+     "who": "Snohy",
+     "text": "What should we do?",
+     "act": "samiAsks",
+     "cam": "mid"
+    },
+    {
+     "who": "Narrator",
+     "text": "Fatota teaches them five ways to get help:",
+     "act": "teacherComes",
+     "cam": "wide"
+    },
+    {
+     "who": "Fatota",
+     "text": "Shout loudly: HELP!",
+     "act": "shout",
+     "cam": "wide"
+    },
+    {
+     "who": "Fatota",
+     "text": "Find a trusted adult.",
+     "act": "fetchTeacher",
+     "cam": "wide"
+    },
+    {
+     "who": "Fatota",
+     "text": "Call 123 in Egypt for an ambulance.",
+     "act": "phone",
+     "cam": "mid"
+    },
+    {
+     "who": "Fatota",
+     "text": "Say your name, where you are and what happened. Stay on the phone and follow instructions.",
+     "act": "phoneTalk",
+     "cam": "mid"
+    },
+    {
+     "who": "Fatota",
+     "text": "If you are with a friend, one person can fetch an adult while the other stays with the injured person, if it is safe.",
+     "act": "friendGoes",
+     "cam": "wide"
+    },
+    {
+     "who": "Snohy",
+     "text": "We should never be afraid to ask for help!",
+     "act": "cheer",
+     "cam": "wide"
+    }
+   ]
+  },
+  {
+   "id": "emergency",
+   "emoji": "🚑",
+   "title": "Emergency! Emergency!",
+   "number": 3,
+   "lines": [
+    {
+     "who": "Narrator",
+     "text": "Suddenly, they hear a loud crash near the playground.",
+     "act": "crash",
+     "cam": "wide"
+    },
+    {
+     "who": "Narrator",
+     "text": "Everyone stops.",
+     "act": "freeze",
+     "cam": "wide"
+    },
+    {
+     "who": "Narrator",
+     "text": "Fatota reminds them of three important steps:",
+     "act": "teacherComes",
+     "cam": "wide"
+    },
+    {
+     "who": "Fatota",
+     "text": "Get a trusted adult immediately.",
+     "act": "pointTeacher",
+     "cam": "wide"
+    },
+    {
+     "who": "Fatota",
+     "text": "Dial 123 for an ambulance if someone is seriously hurt.",
+     "act": "dialTeacher",
+     "cam": "wide"
+    },
+    {
+     "who": "Fatota",
+     "text": "Explain what happened and where you are.",
+     "act": "ambulance",
+     "cam": "far"
+    },
+    {
+     "who": "Fatota",
+     "text": "Never put yourself in danger while helping someone else.",
+     "act": "danger",
+     "cam": "wide"
+    }
+   ]
+  },
+  {
+   "id": "cut",
+   "emoji": "🩹",
+   "title": "The Mystery of the Red Drops",
+   "number": 4,
+   "lines": [
+    {
+     "who": "Narrator",
+     "text": "Oh no! Benny the teddy bear has a cut!",
+     "act": "bennyCut",
+     "cam": "benny"
+    },
+    {
+     "who": "Bakkar",
+     "text": "What do we do?",
+     "act": "adamAsks",
+     "cam": "wide"
+    },
+    {
+     "who": "Narrator",
+     "text": "Fatota explains:",
+     "act": "teacherComes",
+     "cam": "wide"
+    },
+    {
+     "who": "Fatota",
+     "text": "For a small cut, clean it and cover it with a plaster.",
+     "act": "plaster",
+     "cam": "benny"
+    },
+    {
+     "who": "Fatota",
+     "text": "For a big cut, get an adult immediately.",
+     "act": "pointTeacher",
+     "cam": "wide"
+    },
+    {
+     "who": "Fatota",
+     "text": "An adult should press firmly on the wound using a clean dressing or cloth.",
+     "act": "press",
+     "cam": "benny"
+    },
+    {
+     "who": "Fatota",
+     "text": "If bleeding is severe, call 123.",
+     "act": "call123",
+     "cam": "wide"
+    },
+    {
+     "who": "Fatota",
+     "text": "Remember, don't touch someone else's blood with bare hands!",
+     "act": "noTouch",
+     "cam": "wide"
+    }
+   ]
+  },
+  {
+   "id": "nose",
+   "emoji": "👃",
+   "title": "The Sneezy Surprise!",
+   "number": 5,
+   "lines": [
+    {
+     "who": "Narrator",
+     "text": "Snohy suddenly gets a nosebleed!",
+     "act": "nosebleed",
+     "cam": "mid"
+    },
+    {
+     "who": "Narrator",
+     "text": "Titi Sherry remembers the lesson:",
+     "act": "lilyThinks",
+     "cam": "wide"
+    },
+    {
+     "who": "Titi Sherry",
+     "text": "Sit down.",
+     "act": "sit",
+     "cam": "wide"
+    },
+    {
+     "who": "Titi Sherry",
+     "text": "Lean forward slightly.",
+     "act": "lean",
+     "cam": "mid"
+    },
+    {
+     "who": "Titi Sherry",
+     "text": "Pinch the soft part of the nose.",
+     "act": "pinch",
+     "cam": "face"
+    },
+    {
+     "who": "Titi Sherry",
+     "text": "Don't blow or pick your nose. Ask an adult for help if the bleeding doesn't stop.",
+     "act": "noBlow",
+     "cam": "mid"
+    },
+    {
+     "who": "Snohy",
+     "text": "That's much better!",
+     "act": "better",
+     "cam": "mid"
+    }
+   ]
+  },
+  {
+   "id": "choking",
+   "emoji": "😮",
+   "title": "The Choking Challenge",
+   "number": 6,
+   "lines": [
+    {
+     "who": "Narrator",
+     "text": "During snack time, Fatota explains what happens when someone chokes.",
+     "act": "snack",
+     "cam": "wide"
+    },
+    {
+     "who": "Fatota",
+     "text": "Choking can be very serious. We need to act quickly!",
+     "act": "teacherTalks",
+     "cam": "wide"
+    },
+    {
+     "who": "Narrator",
+     "text": "The children learn:",
+     "act": "listen",
+     "cam": "wide"
+    },
+    {
+     "who": "Fatota",
+     "text": "If someone is coughing strongly, encourage them to keep coughing.",
+     "act": "cough",
+     "cam": "mid"
+    },
+    {
+     "who": "Fatota",
+     "text": "If someone cannot breathe, speak or cough, shout for help and call 123.",
+     "act": "cannotBreathe",
+     "cam": "wide"
+    },
+    {
+     "who": "Fatota",
+     "text": "A trained adult should give up to 5 back blows and, if needed, up to 5 abdominal thrusts to a conscious choking person.",
+     "act": "backBlows",
+     "cam": "blows"
+    },
+    {
+     "who": "Fatota",
+     "text": "If the person becomes unconscious, get emergency help and start CPR if trained.",
+     "act": "call123",
+     "cam": "wide"
+    },
+    {
+     "who": "Narrator",
+     "text": "Important: Children should not try abdominal thrusts on another child unless they have been properly trained and instructed.",
+     "act": "important",
+     "cam": "wide"
+    }
+   ]
+  },
+  {
+   "id": "burn",
+   "emoji": "🔥",
+   "title": "The Hot Surprise!",
+   "number": 7,
+   "lines": [
+    {
+     "who": "Narrator",
+     "text": "Bakkar accidentally touches something hot.",
+     "act": "touchHot",
+     "cam": "mid"
+    },
+    {
+     "who": "Bakkar",
+     "text": "Ouch! It's hot!",
+     "act": "ouchHot",
+     "cam": "mid"
+    },
+    {
+     "who": "Narrator",
+     "text": "Fatota quickly explains:",
+     "act": "teacherComes",
+     "cam": "wide"
+    },
+    {
+     "who": "Fatota",
+     "text": "Move away from the heat source.",
+     "act": "moveAway",
+     "cam": "wide"
+    },
+    {
+     "who": "Fatota",
+     "text": "Cool the burn under cool running water for 20 minutes.",
+     "act": "coolWater",
+     "cam": "tap"
+    },
+    {
+     "who": "Fatota",
+     "text": "Don't use ice, creams or butter. Don't remove anything stuck to the burn.",
+     "act": "noIce",
+     "cam": "tap"
+    },
+    {
+     "who": "Fatota",
+     "text": "Get an adult. Call 123 for a serious burn.",
+     "act": "call123",
+     "cam": "wide"
+    }
+   ]
+  },
+  {
+   "id": "bump",
+   "emoji": "🧊",
+   "title": "The Big Bump!",
+   "number": 8,
+   "lines": [
+    {
+     "who": "Narrator",
+     "text": "At the end of the day, Benny bumps his head while playing.",
+     "act": "bennyBump",
+     "cam": "benny"
+    },
+    {
+     "who": "Narrator",
+     "text": "Fatota teaches the children:",
+     "act": "teacherComes",
+     "cam": "wide"
+    },
+    {
+     "who": "Fatota",
+     "text": "Stop playing and tell an adult.",
+     "act": "pointTeacher",
+     "cam": "wide"
+    },
+    {
+     "who": "Fatota",
+     "text": "Hold a cool wet towel or ice wrapped in a towel gently against the bump.",
+     "act": "coolBump",
+     "cam": "benny"
+    },
+    {
+     "who": "Fatota",
+     "text": "Never put ice directly on the skin. Get urgent medical help if there are worrying symptoms after a head injury.",
+     "act": "noBareIce",
+     "cam": "benny"
+    }
+   ]
+  },
+  {
+   "id": "party",
+   "emoji": "🏆",
+   "title": "The Little Heroes Graduation!",
+   "lines": [
+    {
+     "who": "Narrator",
+     "text": "The green box suddenly opens!",
+     "act": "boxOpens",
+     "cam": "box2"
+    },
+    {
+     "who": "Narrator",
+     "text": "Inside are four shiny First Aid Hero medals. One for Titi Sherry, one for Bakkar, one for Snohy, and one for you!",
+     "act": "medals",
+     "cam": "wide"
+    },
+    {
+     "who": "Fatota",
+     "text": "You have learned something very important. A hero isn't someone who does everything alone. A hero knows how to stay safe, get help and care for others!",
+     "act": "teacherTalks",
+     "cam": "wide"
+    },
+    {
+     "who": "All",
+     "text": "STAY CALM! GET HELP! BE A HERO!",
+     "act": "bigCheer",
+     "cam": "wide"
+    }
+   ]
+  }
+ ],
+ "quiz": [
+  {
+   "ask": "What number do we call for an ambulance in Egypt?",
+   "options": [
+    "999",
+    "123",
+    "911"
+   ],
+   "answer": 1
+  },
+  {
+   "ask": "What should you do for a nosebleed?",
+   "options": [
+    "Lean forward and pinch the soft part of the nose",
+    "Lean backwards",
+    "Blow your nose"
+   ],
+   "answer": 0
+  },
+  {
+   "ask": "How long should you cool a burn under running water?",
+   "options": [
+    "2 minutes",
+    "5 minutes",
+    "20 minutes"
+   ],
+   "answer": 2
+  },
+  {
+   "ask": "What should you do if someone is seriously hurt?",
+   "options": [
+    "Walk away",
+    "Get an adult and call 123",
+    "Try to fix everything alone"
+   ],
+   "answer": 1
+  },
+  {
+   "ask": "Can you put ice directly onto skin?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "answer": 1
+  }
+ ],
+ "replies": {
+  "right": "Yes, well done!",
+  "wrong": "Not quite, try again!",
+  "medal": "Congratulations! You are a First Aid Hero!"
+ }
+}

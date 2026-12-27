@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Record the Arabic voices</title>
+<style>
+*{box-sizing:border-box}body{font:17px/1.5 "Segoe UI",Tahoma,sans-serif;background:#f3f0fb;color:#3a3358;margin:0;padding:20px}main{max-width:760px;margin:auto}h1{font-size:26px;margin:0 0 4px}
+button{font:inherit;font-weight:600;border:0;border-radius:14px;padding:11px 18px;cursor:pointer;color:#fff;background:#6b4fd8}button:disabled{opacity:.4;cursor:default}button:focus-visible{outline:4px solid #ffc93c}
+.who{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin:18px 0}.who button{background:#fff;color:#3a3358;border:3px solid #d9d2f2;padding:10px}.who button.on{border-color:#6b4fd8;background:#ece7ff}.who b{display:block;font-size:22px}.who small{color:#625b7c}
+.card{background:#fff;border-radius:22px;padding:20px;text-align:center}.top{display:flex;justify-content:space-between;color:#625b7c;gap:10px}#line{font-size:clamp(24px,5vw,34px);line-height:1.7;font-weight:600;margin:14px 0;min-height:3.4em;display:grid;place-items:center}
+#rec{background:#c92a3b;font-size:21px;padding:16px 34px;border-radius:999px}#rec.live{background:#3a3358}.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}.blue{background:#1f6fc4}.green{background:#177a4b}
+#level{height:10px;border-radius:9px;background:#e8e3f7;margin:16px auto 0;max-width:340px;overflow:hidden}#level i{display:block;height:100%;width:0;background:#2fae6d}#msg{min-height:1.6em;margin-top:10px;font-weight:600}#msg.bad{color:#b3202f}
+#dots{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0}#dots button{width:36px;height:36px;padding:0;border-radius:10px;background:#fff;color:#3a3358;border:2px solid #cfc7ec;font-size:14px}#dots .done{background:#177a4b;border-color:#177a4b;color:#fff}#dots .now{outline:3px solid #ffb400}
+ul{margin:8px 0;padding-left:22px}
+</style></head><body><main>
+<h1>Record the Arabic voices</h1><div>Pick your character, read each line aloud, and save the file at the end. Your recordings stay on this computer until you send the file.</div>
+<ul><li>Use a quiet room and keep the microphone about a hand away.</li><li>Talk the way you normally do, like telling a story to a child. If the words don't sound natural, say them your way with the same meaning.</li></ul>
+<div class="who" id="who"></div>
+<div class="card"><div class="top"><span id="num"></span><span id="part" dir="rtl" lang="ar"></span></div><div id="line" dir="rtl" lang="ar"></div>
+<button id="rec">● Record</button><div id="level"><i></i></div><div id="msg" role="status"></div>
+<div class="row"><button id="prev" class="blue">◀ Back</button><button id="play" class="blue">🔊 Listen</button><button id="next" class="blue">Next ▶</button></div></div>
+<div id="dots"></div>
+<div class="row"><button id="save" class="green">Save my recordings</button></div><p style="text-align:center">Keyboard: <b>Space</b> starts and stops, <b>←</b> and <b>→</b> change the line.</p>
+</main><script>
+const LINES=/*LINES*/[];
+const NAMES={'Narrator':['الراوي','Narrator'],'Fatota':['فطوطة','Fatota'],'Titi Sherry':['تيتي شيري','Titi Sherry'],'Bakkar':['بكار','Bakkar'],'Snohy':['سنوحي','Snohy']},$=id=>document.getElementById(id);
+let who='Narrator',at=0,takes={},db=null,stream,ac,meter,recorder,busy=false,audio;
+const mine=()=>LINES.filter(l=>l.who===who),line=()=>mine()[at];
+function say(t,bad){$('msg').textContent=t;$('msg').className=bad?'bad':''}
+// recordings are remembered in the browser, so closing the page loses nothing
+const openDb=new Promise(r=>{try{const q=indexedDB.open('arabic-voices',1);q.onupgradeneeded=()=>q.result.createObjectStore('takes');q.onsuccess=()=>{db=q.result;const s=db.transaction('takes').objectStore('takes'),k=s.getAllKeys(),v=s.getAll();v.onsuccess=()=>{k.result.forEach((id,i)=>takes[id]=v.result[i]);r()};v.onerror=r};q.onerror=r}catch(e){r()}});
+const keep=(id,b)=>{takes[id]=b;return new Promise(r=>{if(!db)return r(false);const t=db.transaction('takes','readwrite');t.objectStore('takes').put(b,id);t.oncomplete=()=>r(true);t.onerror=t.onabort=()=>r(false)})};
+function draw(){const L=mine(),live=recorder&&recorder.state==='recording';$('who').replaceChildren(...Object.keys(NAMES).map(w=>{const a=LINES.filter(l=>l.who===w),b=document.createElement('button');b.className=w===who?'on':'';b.disabled=live||busy;b.innerHTML=`<b lang="ar">${NAMES[w][0]}</b>${NAMES[w][1]}<br><small>${a.filter(l=>takes[l.id]).length} of ${a.length} done</small>`;b.onclick=()=>{who=w;at=Math.max(0,mine().findIndex(l=>!takes[l.id]));say('');draw()};return b}));
+$('num').textContent=`Line ${at+1} of ${L.length}`;$('part').textContent=line().part;$('line').textContent=line().text;$('rec').textContent=live?'■ Stop':takes[line().id]?'● Record again':'● Record';$('rec').className=live?'live':'';$('rec').disabled=busy;
+$('prev').disabled=live||busy||!at;$('next').disabled=live||busy||at===L.length-1;$('play').disabled=live||busy||!takes[line().id];$('save').disabled=live||busy||!L.some(l=>takes[l.id]);$('save').textContent=`Save my recordings (${NAMES[who][1]})`;
+$('dots').replaceChildren(...L.map((l,i)=>{const b=document.createElement('button');b.textContent=i+1;b.className=(takes[l.id]?'done ':'')+(i===at?'now':'');b.setAttribute('aria-label',`Line ${i+1}${takes[l.id]?', recorded':''}`);b.disabled=live||busy;b.onclick=()=>go(i);return b}))}
+function go(i){if(busy||recorder&&recorder.state==='recording'||i<0||i>=mine().length)return;audio&&audio.pause();at=i;say('');draw()}
+async function mic(){if(stream&&stream.active)return;if(!navigator.mediaDevices)throw Error('no mic');stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:true,autoGainControl:true}});ac=ac||new AudioContext();meter=ac.createAnalyser();ac.createMediaStreamSource(stream).connect(meter);const d=new Float32Array(meter.fftSize);(function f(){if(!stream.active)return;meter.getFloatTimeDomainData(d);let p=0;for(const x of d)p=Math.max(p,Math.abs(x));$('level').firstChild.style.width=Math.min(100,p*130)+'%';requestAnimationFrame(f)})()}
+// cuts the silence at both ends, evens out the loudness and makes a 24 kHz WAV
+async function clean(blob){const a=await new OfflineAudioContext(1,1,24000).decodeAudioData(await blob.arrayBuffer()),n=a.length,x=new Float32Array(n);for(let c=0;c<a.numberOfChannels;c++){const d=a.getChannelData(c);for(let i=0;i<n;i++)x[i]+=d[i]/a.numberOfChannels}
+const F=480,e=[];for(let i=0;i+F<=n;i+=F){let s=0;for(let j=i;j<i+F;j++)s+=x[j]*x[j];e.push(Math.sqrt(s/F))}const top=[...e].sort((p,q)=>q-p)[Math.floor(e.length*.05)]||0;if(top<.004)return{error:'I heard almost nothing. Check the microphone and try again.'};
+const lim=Math.max(top*.07,.0015),first=e.findIndex(v=>v>lim),last=e.length-1-[...e].reverse().findIndex(v=>v>lim),s=Math.max(0,(first-6)*F),t=Math.min(n,(last+13)*F),y=x.slice(s,t);if((last-first)*F/24000<.25)return{error:'That was very short. Please try again.'};
+const on=e.slice(first,last+1).filter(v=>v>lim),rms=Math.sqrt(on.reduce((p,v)=>p+v*v,0)/on.length);let pk=0;for(const v of y)pk=Math.max(pk,Math.abs(v));const g=Math.min(.11/rms,.95/pk),b=new DataView(new ArrayBuffer(44+y.length*2)),w=(o,q)=>[...q].forEach((c,i)=>b.setUint8(o+i,c.charCodeAt(0)));
+w(0,'RIFF');b.setUint32(4,36+y.length*2,true);w(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,24000,true);b.setUint32(28,48000,true);b.setUint16(32,2,true);b.setUint16(34,16,true);w(36,'data');b.setUint32(40,y.length*2,true);
+const fade=360;for(let i=0;i<y.length;i++)b.setInt16(44+i*2,y[i]*g*Math.min(1,i/fade,(y.length-i)/fade)*32767,true);return{wav:new Blob([b],{type:'audio/wav'})}}
+async function record(){if(busy)return;if(recorder&&recorder.state==='recording'){recorder.stop();return}audio&&audio.pause();busy=true;draw();try{await mic();ac.resume()}catch(e){busy=false;draw();say('I can’t use the microphone. Allow it in the browser, and open this page in Chrome or Edge on a computer.',true);return}
+const id=line().id,parts=[];recorder=new MediaRecorder(stream);recorder.ondataavailable=e=>parts.push(e.data);recorder.onstop=async()=>{busy=true;draw();try{const r=await clean(new Blob(parts,{type:recorder.mimeType}));if(r.error)say(r.error,true);else{const ok=await keep(id,r.wav);say(ok?'Recorded. Listen, or go to the next line.':'Recorded, but this browser can’t remember it. Save your file before you close the page.',!ok)}}catch(e){say('That recording didn’t work. Please try again.',true)}busy=false;draw()};recorder.start();busy=false;say('Recording… read the line, then press Stop.');draw()}
+$('rec').onclick=record;$('prev').onclick=()=>go(at-1);$('next').onclick=()=>go(at+1);$('play').onclick=()=>{audio&&audio.pause();audio=new Audio(URL.createObjectURL(takes[line().id]));audio.play()};
+const b64=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.split(',')[1]);f.readAsDataURL(b)});
+$('save').onclick=async()=>{const L=mine(),out={},left=L.filter(l=>!takes[l.id]).length;for(const l of L)if(takes[l.id])out[l.id]=await b64(takes[l.id]);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({who,takes:out})],{type:'application/json'}));a.download=`arabic-voice-${who.replace(' ','-').toLowerCase()}.json`;a.click();say(left?`Saved, but ${left} lines are still missing.`:'Saved! The file is in your Downloads. Send it to your team.',!!left)};
+addEventListener('keydown',e=>{if(e.key===' '){e.preventDefault();if(!e.repeat)record()}else if(e.key==='ArrowRight')go(at+1);else if(e.key==='ArrowLeft')go(at-1)});addEventListener('keyup',e=>{if(e.key===' ')e.preventDefault()});
+draw();openDb.then(()=>{at=Math.max(0,mine().findIndex(l=>!takes[l.id]));draw()});
+</script></body></html>

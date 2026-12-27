@@ -28,6 +28,9 @@ export function tween(seconds, onUpdate, ease = easeInOut) {
   return new Promise((resolve) => tweens.push({ t: 0, dur, onUpdate, ease, resolve }));
 }
 
+/** Drops every running tween. Code awaiting one simply never continues, so leaving a level stops it cleanly. */
+export function cancelTweens() { tweens.length = 0; }
+
 export const wait = (seconds) => tween(seconds, () => {}, (t) => t);
 
 /** Moves a Vector3 to a target smoothly. */
@@ -54,7 +57,7 @@ export function sparkles(scene, position, count = 14, colors = [0xffd23f, 0xff6f
 
 /** Called once per frame from main.js */
 export function updateAnimations(time, dt) {
-  for (const u of updaters) u(time, dt);
+  for (const u of [...updaters]) u(time, dt); // copy: an updater may remove itself
   for (let i = tweens.length - 1; i >= 0; i--) {
     const tw = tweens[i];
     tw.t += dt;

@@ -1,7 +1,9 @@
 // Friendly DOM overlay: title card, speech bubble, progress dots, pins, labels, win cards and confetti.
+import { CHARACTERS } from '../characters/egypt.js';
 import * as THREE from 'three';
 import { COLORS } from '../materials/palette.js';
 import { sfx } from './sound.js';
+import { tr, lang, onLang, langButtons } from '../i18n/lang.js';
 
 const $ = (tag, cls, html) => {
   const e = document.createElement(tag);
@@ -19,8 +21,8 @@ export function createHud(root, camera, renderer) {
   const starChip = $('div', 'chip', '⭐ 0');
   const kitChip = $('div', 'chip', '🎒 0 / 0'); kitChip.classList.add('hidden');
   const snd = $('button', 'round hit', '🔊'); snd.title = 'Sound';
-  bar.append(home, dots, spacer, kitChip, starChip, snd);
-  // view-toggle button removed - keep a hidden stub so code that references viewBtn still works
+  const dark = $('button', 'round hit', '🌙'); dark.title = 'Dark mode';
+  bar.append(home, dots, spacer, kitChip, starChip, snd, dark);
   const viewBtn = document.createElement('button');
   viewBtn.classList.add('hidden');
   const sayBox = $('div'); sayBox.id = 'say';
@@ -35,6 +37,10 @@ export function createHud(root, camera, renderer) {
   const creatorBox = $('div'); creatorBox.id = 'creator'; creatorBox.classList.add('hidden');
   root.append(layer, pinLayer, illBg, illBox, bar, sayBox, toastBox, capBox, phoneBox, creatorBox, overlay);
   [home, dots, sayBox, toastBox].forEach((e) => e.classList.add('hidden'));
+  onLang((ar) => { // Arabic reads from right to left
+    root.lang = ar ? 'ar' : 'en'; root.dir = ar ? 'rtl' : 'ltr';
+    home.title = tr('Back to town'); snd.title = tr('Sound'); dark.title = tr('Dark mode');
+  });
   starChip.classList.add('hidden');
 
   let labels = []; // {el, obj, dy}
@@ -50,13 +56,13 @@ export function createHud(root, camera, renderer) {
   }
 
   const api = {
-    homeBtn: home, soundBtn: snd, calmBtn: { onclick: null, style: {}, classList: { add() {}, remove() {} } },
+    homeBtn: home, soundBtn: snd, darkBtn: dark, calmBtn: { onclick: null, style: {}, classList: { add() {}, remove() {} } },
 
     viewBtn,
 
     // ----- comic bursts ("HELP!", "SEE", ...) that follow a 3D object -----
     burst(obj, text, ms = 1600, color = '#ff6b6b', dy = 3.6) {
-      const el = $('div', 'burst', text);
+      const el = $('div', 'burst', tr(text)); el.dir = 'auto'; // Arabic bubbles read from right to left
       el.style.setProperty('--c', color);
       layer.append(el);
       bursts.push({ el, obj, dy, until: performance.now() + ms });
@@ -65,32 +71,41 @@ export function createHud(root, camera, renderer) {
 
     // ----- the toy phone used in the lessons -----
     async phoneType(digits) {
-      const keyPad = '123456789*0#'
-        .split('')
-        .map((k) => `<i data-k="${k}">${k}</i>`)
-        .join('');
-      phoneBox.innerHTML = `<div class="screen"></div><div class="keys">${keyPad}</div>`;
+      const shown = {};
+      const run = (phoneBox.run = shown); // a newer call or hidePhone takes over
+      const letters = { 2: 'ABC', 3: 'DEF', 4: 'GHI', 5: 'JKL', 6: 'MNO', 7: 'PQRS', 8: 'TUV', 9: 'WXYZ', 0: '+' };
+      const keyPad = '123456789*0#'.split('').map((k) => `<i data-k="${k}">${k}<small>${letters[k] || ''}</small></i>`).join('');
+      phoneBox.innerHTML = `<div class="glass"><div class="top"><span>10:30</span><span class="cam"></span><span class="bat"></span></div>
+        <div class="number"></div><div class="keys">${keyPad}</div><div class="call">📞</div><div class="home-line"></div></div>`;
       phoneBox.classList.remove('hidden');
-      const screen = phoneBox.querySelector('.screen');
+      const number = phoneBox.querySelector('.number'), pause = (ms) => new Promise((r) => setTimeout(r, ms));
       for (const digit of digits) {
-        await new Promise((r) => setTimeout(r, 650));
-        screen.textContent += digit;
-        sfx.pop();
+        await pause(600);
+        if (phoneBox.run !== run) return;
+        number.textContent += digit; sfx.pop();
         const key = phoneBox.querySelector(`[data-k="${digit}"]`);
-        if (key) key.classList.add('on');
+        if (key) { key.classList.add('on'); setTimeout(() => key.classList.remove('on'), 420); }
       }
-      await new Promise((r) => setTimeout(r, 400));
-      sfx.ring();
+      await pause(550);
+      if (phoneBox.run !== run) return;
+      phoneBox.querySelector('.call').classList.add('on'); sfx.pop();
+      await pause(350);
+      if (phoneBox.run !== run) return;
+      phoneBox.querySelector('.glass').classList.add('calling');
+      number.innerHTML = `<b class="who">🚑</b>${digits}<small>${tr('Calling…')}</small>`;
+      phoneBox.querySelector('.call').className = 'call end';
+      sfx.ring && sfx.ring();
+      await pause(1100);
     },
-    hidePhone() { phoneBox.classList.add('hidden'); },
+    hidePhone() { phoneBox.run = null; phoneBox.classList.add('hidden'); },
 
     // ----- lesson caption card -----
     setCaption({ chip, text, note, step, total, onBack, onNext, onReplay, nextLabel }) {
       capBox.classList.remove('hidden');
-      const noteHtml = note ? `<small>${note}</small>` : '';
+      const noteHtml = note ? `<small>${tr(note)}</small>` : '';
       capBox.innerHTML = `
         <div class="chip2">${chip}</div>
-        <p>${text}</p>
+        <p>${tr(text)}</p>
         ${noteHtml}
         <div class="row"></div>`;
       const row = capBox.querySelector('.row');
@@ -99,13 +114,13 @@ export function createHud(root, camera, renderer) {
         const cls = i < step ? 'done' : i === step ? 'on' : '';
         dotsEl.append($('i', cls));
       }
-      const back = $('button', 'btn blue small', '◀');
+      const back = $('button', 'btn blue small', lang.ar ? '▶' : '◀');
       back.disabled = step === 0;
       back.onclick = onBack;
       const rep = $('button', 'btn blue small', '↻');
       rep.onclick = onReplay;
-      rep.title = 'Watch again';
-      const next = $('button', 'btn small', nextLabel || 'Next ▶');
+      rep.title = tr('Watch again');
+      const next = $('button', 'btn small', tr(nextLabel || 'Next ▶'));
       next.onclick = onNext;
       row.append(back, rep, dotsEl, next);
     },
@@ -114,49 +129,50 @@ export function createHud(root, camera, renderer) {
     hideIllustration() { illBg.classList.add('hidden'); illBox.classList.add('hidden'); illBox.innerHTML = ''; },
 
     // ----- main menu -----
-    showMenu({ name, onLearn, onPlay, onHero, onRestart, onWheel, onMaze }) {
+    showMenu({ name, onLearn, onPlay, onHero, onRestart, onWheel, onMaze, onStory, onLanguage }) {
       overlay.className = 'overlay hit';
-      overlay.innerHTML = `<div class="panel wide"><h1 class="logo">First Aid Heroes</h1><p>Hi ${name}! What would you like to do?</p><div class="cards"></div></div>`;
+      overlay.innerHTML = `<div class="panel wide"><h1 class="logo">${tr('First Aid Heroes')}</h1><p>${tr('Hi {name}! What would you like to do?', { name: tr(name) })}</p><div class="cards"></div></div>`;
       const cards = overlay.querySelector('.cards');
       const mk = (emoji, title, sub, color, fn) => {
-        const c = $('button', 'mcard', `<span>${emoji}</span><b>${title}</b><small>${sub}</small>`);
+        const c = $('button', 'mcard', `<span>${emoji}</span><b>${tr(title)}</b><small>${tr(sub)}</small>`);
         c.style.setProperty('--c', color); c.onclick = () => { sfx.pop(); api.closeOverlay(); fn(); };
         cards.append(c);
       };
       mk('📖', 'Learn', 'Watch and see how', '#4aa3ff', onLearn);
+      if (onStory) mk('📚', 'Story', 'Watch, listen and join in', '#00b3a4', onStory);
       mk('🎮', 'Play', 'Help your friends', '#3ed07a', onPlay);
       mk('🧑‍⚕️', 'My Hero', 'Change how I look', '#ff7aa8', onHero);
       mk('🎯', 'Spin & Try', 'Spin the first-aid wheel', '#ffb400', onWheel);
       if (onMaze) mk('🎒', 'Kit Hunt', 'Find kit items in the maze', '#8a63ff', onMaze);
       // Small restart link at the bottom of the menu panel
       const panel = overlay.querySelector('.panel');
-      const restart = $('button', 'btn-link', '↻ Start over');
+      const restart = $('button', 'btn-link', tr('↻ Start over'));
       restart.onclick = () => {
-        if (confirm('Start over? This will clear your saved hero and learned lessons.')) {
+        if (confirm(tr('Start over? This will clear your saved hero and learned lessons.'))) {
           sfx.pop(); onRestart && onRestart();
         }
       };
-      panel.append(restart);
+      const foot = $('div', 'menu-foot'); foot.append(restart, langButtons(() => { sfx.pop(); onLanguage(); }));
+      panel.append(foot);
     },
 
     // ----- lesson picker -----
     showTopics({ topics, done, onPick, onBack }) {
       overlay.className = 'overlay hit';
-      overlay.innerHTML = '<div class="panel wide topics"><h1 class="logo" style="font-size:42px">Learn First Aid</h1><p>Pick a lesson</p><div class="cards"></div></div>';
+      overlay.innerHTML = `<div class="panel wide topics"><h1 class="logo" style="font-size:42px">${tr('Learn First Aid')}</h1><p>${tr('Pick a lesson')}</p><div class="cards"></div></div>`;
       const cards = overlay.querySelector('.cards');
       topics.forEach((t, i) => {
-        const c = $('button', 'mcard small', `<span>${t.emoji}</span><b>${t.title}</b>${done.has(t.id) ? '<em>✔</em>' : ''}`);
+        const c = $('button', 'mcard small', `<span>${t.emoji}</span><b>${tr(t.title)}</b>${done.has(t.id) ? '<em>✔</em>' : ''}`);
         c.style.setProperty('--c', t.color); c.onclick = () => { sfx.pop(); api.closeOverlay(); onPick(i); };
         cards.append(c);
       });
-      const b = $('button', 'btn blue', '◀ Menu'); b.style.marginTop = '14px'; b.onclick = () => { api.closeOverlay(); onBack(); };
+      const b = $('button', 'btn blue', tr('◀ Menu')); b.style.marginTop = '14px'; b.onclick = () => { api.closeOverlay(); onBack(); };
       overlay.firstChild.append(b);
     },
 
     // ----- hero creator (a side panel so the 3D hero stays visible) -----
     showCreator({ look, options, onChange, onDone }) {
       creatorBox.classList.remove('hidden');
-      // A row of colour-swatch buttons (circles / squares filled with a specific hue).
       const swatchRow = (key, vals, colors) => {
         const buttons = vals.map((v, i) => {
           const selected = look[key] === i ? 'sel' : '';
@@ -166,9 +182,6 @@ export function createHud(root, camera, renderer) {
         return `<div class="sw">${buttons}</div>`;
       };
 
-      // A row of text buttons. The selection rule varies per key (outfit, hat,
-      // hairStyle store the value itself; cape stores a boolean; everything
-      // else stores the index).
       const textButtonRow = (key, vals, labels) => {
         const selectedValue = (i, v) => {
           if (key === 'outfit' || key === 'hat' || key === 'hairStyle') return v;
@@ -177,14 +190,16 @@ export function createHud(root, camera, renderer) {
         };
         const buttons = vals.map((v, i) => {
           const selected = look[key] === selectedValue(i, v) ? 'sel' : '';
-          return `<button data-k="${key}" data-i="${i}" class="txt ${selected}">${labels[i]}</button>`;
+          return `<button data-k="${key}" data-i="${i}" class="txt ${selected}">${tr(labels[i])}</button>`;
         }).join('');
         return `<div class="sw">${buttons}</div>`;
       };
 
       // Click handler shared by every button in the creator.
       const applySelection = (key, i) => {
-        if (key === 'girl') {
+        if (key === 'character') {
+          look.character = options.character[i];
+        } else if (key === 'girl') {
           look.girl = i === 1;
           look.hairStyle = look.girl ? 1 : 0;
         } else if (key === 'outfit' || key === 'hat' || key === 'hairStyle') {
@@ -199,24 +214,26 @@ export function createHud(root, camera, renderer) {
       const render = () => {
         const keep = creatorBox.scrollTop;
         const scrubColorRow = look.outfit === 'coat'
-          ? `<h3>Scrubs color</h3>${swatchRow('scrubColor', options.scrubColor, options.scrubColor)}`
+          ? `<h3>${tr('Scrubs color')}</h3>${swatchRow('scrubColor', options.scrubColor, options.scrubColor)}`
           : '';
-        creatorBox.innerHTML = `<h2>My Hero</h2>
-          <label>Name <input id="hname" maxlength="12" value="${look.name}"></label>
-          <div class="sw big">
-            <button data-k="girl" data-i="0" class="txt ${!look.girl ? 'sel' : ''}">👦 Boy</button>
-            <button data-k="girl" data-i="1" class="txt ${look.girl ? 'sel' : ''}">👧 Girl</button>
+        creatorBox.innerHTML = `<h2>${tr('My Hero')}</h2>
+          <label>${tr('Name')} <input id="hname" maxlength="12" value="${tr(look.name)}"></label>
+          <h3>${tr('Who do you want to be?')}</h3>
+          <div class="sw">${options.character.map((c, i) => `<button data-k="character" data-i="${i}" class="txt ${look.character === c ? 'sel' : ''}">${c ? CHARACTERS[c].emoji + ' ' + tr(CHARACTERS[c].name) : tr('✏️ My own hero')}</button>`).join('')}</div>
+          ${look.character ? '' : `<div class="sw big">
+            <button data-k="girl" data-i="0" class="txt ${!look.girl ? 'sel' : ''}">${tr('👦 Boy')}</button>
+            <button data-k="girl" data-i="1" class="txt ${look.girl ? 'sel' : ''}">${tr('👧 Girl')}</button>
           </div>
-          <h3>Skin</h3>${swatchRow('skin', options.skin, COLORS.skin)}
-          <h3>Hair</h3>${swatchRow('hair', options.hair, COLORS.hair)}
-          <h3>Top</h3>${swatchRow('shirt', options.shirt, COLORS.shirts)}
-          <h3>Bottom</h3>${swatchRow('bottom', options.bottom, options.bottom)}
-          <h3>Scrubs</h3>${textButtonRow('outfit', options.outfit, ['Off', '🩺 On'])}
-          ${scrubColorRow}
-          <h3>Hero cape</h3>${textButtonRow('cape', options.cape, ['Off', '🦸 On'])}
-          <h3>Doctor cap</h3>${textButtonRow('hat', options.hat, ['Off', '⚕️ On'])}
-          <h3>When I grow up I want to be a…</h3>${textButtonRow('dream', options.dream, options.dream)}
-          <button class="btn" id="hdone">Let's go! ▶</button>`;
+          <h3>${tr('Skin')}</h3>${swatchRow('skin', options.skin, COLORS.skin)}
+          <h3>${tr('Hair')}</h3>${swatchRow('hair', options.hair, COLORS.hair)}
+          <h3>${tr('Top')}</h3>${swatchRow('shirt', options.shirt, COLORS.shirts)}
+          <h3>${tr('Bottom')}</h3>${swatchRow('bottom', options.bottom, options.bottom)}
+          <h3>${tr('Scrubs')}</h3>${textButtonRow('outfit', options.outfit, ['Off', '🩺 On'])}
+          ${scrubColorRow}`}
+          <h3>${tr('Hero cape')}</h3>${textButtonRow('cape', options.cape, ['Off', '🦸 On'])}
+          ${look.character ? '' : `<h3>${tr('Doctor cap')}</h3>${textButtonRow('hat', options.hat, ['Off', '⚕️ On'])}`}
+          <h3>${tr('When I grow up I want to be a…')}</h3>${textButtonRow('dream', options.dream, options.dream)}
+          <button class="btn" id="hdone">${tr("Let's go! ▶")}</button>`;
         creatorBox.querySelector('#hname').oninput = (e) => {
           look.name = e.target.value.slice(0, 12) || 'Hero';
         };
@@ -238,43 +255,27 @@ export function createHud(root, camera, renderer) {
       render();
     },
 
-    /** CPR WHEEL - a spinning wheel of 10 first-aid actions (based on the IFRC Global First Aid CPR Wheel). */
-    showWheel({ onBack, onLearn }) {
-      // Each slice points at a tutorial topic index (matches content/tutorials.json).
-      const ACTIONS = [
-        { emoji: '🆘', label: 'What is first aid?', topic: 0 },
-        { emoji: '🙋', label: 'Ways to get help', topic: 1 },
-        { emoji: '📞', label: 'What to do in an emergency', topic: 2 },
-        { emoji: '🩹', label: 'Someone is bleeding', topic: 3 },
-        { emoji: '👃', label: 'A nose bleed', topic: 4 },
-        { emoji: '🛌', label: 'Someone is lying on the floor', topic: 5 },
-        { emoji: '❤️', label: 'Someone is not breathing', topic: 6 },
-        { emoji: '🫁', label: 'Someone is choking', topic: 7 },
-        { emoji: '🔥', label: 'Someone is burnt', topic: 8 },
-        { emoji: '🧊', label: 'A lump or bump', topic: 9 },
-      ];
-      let score = 0, spinning = false;
+    /** A spinning wheel that picks one of the lessons. The slices come from tutorials.json, so they always match. */
+    showWheel({ topics, onBack, onLearn }) {
+      let spinning = false;
       let currentRot = 0;
       overlay.className = 'overlay hit';
       overlay.innerHTML = `<div class="panel wide wheel-panel">
-        <h1 class="logo">🎯 Spin & Try!</h1>
-        <p>Spin the wheel! It picks a first-aid topic to learn.</p>
+        <h1 class="logo">${tr('🎯 Spin & Try!').replace('🎯', '<span class="pic">🎯</span>')}</h1>
+        <p>${tr('Spin the wheel! It picks a first-aid topic to learn.')}</p>
         <div class="wheel-wrap">
           <svg viewBox="-110 -110 220 220" class="wheel-svg" id="wheel-svg"></svg>
           <div class="wheel-arrow">▼</div>
         </div>
-        <div class="wheel-action" id="wheel-action">Spin to begin!</div>
+        <div class="wheel-action" id="wheel-action">${tr('Spin to begin!')}</div>
         <div class="wheel-row">
-          <button class="btn" id="wheel-spin">Spin ⟳</button>
-          <button class="btn green hidden" id="wheel-done">Learn this ▶</button>
-          
+          <button class="btn" id="wheel-spin">${tr('Spin ⟳')}</button>
+          <button class="btn green hidden" id="wheel-done">${tr('Learn this ▶')}</button>
         </div>
-        <button class="btn blue small" id="wheel-back" style="margin-top:10px">◀ Back</button>
+        <button class="btn blue small" id="wheel-back" style="margin-top:10px">${tr('◀ Back')}</button>
       </div>`;
       const svg = overlay.querySelector('#wheel-svg');
-      const colors = ['#ff6b6b', '#4aa3ff', '#3ed07a', '#ffb400', '#b48cff', '#6fe0d2', '#ff7aa8', '#ff9d5c', '#5aa9ff', '#d12b4a'];
-      // Build 10 slices
-      const N = ACTIONS.length, step = (2 * Math.PI) / N;
+      const N = topics.length, step = (2 * Math.PI) / N;
       for (let i = 0; i < N; i++) {
         const a0 = -Math.PI / 2 + i * step - step / 2;
         const a1 = a0 + step;
@@ -283,7 +284,7 @@ export function createHud(root, camera, renderer) {
         const x1 = Math.cos(a1) * r, y1 = Math.sin(a1) * r;
         const path = `M0 0 L${x0.toFixed(2)} ${y0.toFixed(2)} A${r} ${r} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)} Z`;
         const slice = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-        slice.setAttribute('d', path); slice.setAttribute('fill', colors[i]);
+        slice.setAttribute('d', path); slice.setAttribute('fill', topics[i].color);
         slice.setAttribute('stroke', '#fff'); slice.setAttribute('stroke-width', '3');
         svg.append(slice);
         const amid = -Math.PI / 2 + i * step;
@@ -291,13 +292,12 @@ export function createHud(root, camera, renderer) {
         const emoji = document.createElementNS('http://www.w3.org/2000/svg', 'text');
         emoji.setAttribute('x', tx.toFixed(2)); emoji.setAttribute('y', ty.toFixed(2));
         emoji.setAttribute('text-anchor', 'middle'); emoji.setAttribute('dominant-baseline', 'middle');
-        emoji.setAttribute('font-size', '22'); emoji.textContent = ACTIONS[i].emoji;
+        emoji.setAttribute('font-size', '22'); emoji.textContent = topics[i].emoji;
         svg.append(emoji);
       }
       const spinBtn = overlay.querySelector('#wheel-spin');
       const doneBtn = overlay.querySelector('#wheel-done');
       const action = overlay.querySelector('#wheel-action');
-      const scoreEl = overlay.querySelector('#wheel-score');
       const backBtn = overlay.querySelector('#wheel-back');
       let landedIdx = -1;
       spinBtn.onclick = () => {
@@ -305,8 +305,10 @@ export function createHud(root, camera, renderer) {
         spinning = true; spinBtn.disabled = true; doneBtn.classList.add('hidden');
         action.textContent = '...';
         const pick = Math.floor(Math.random() * N);
-        const spins = 4 + Math.random() * 3;
-        const targetRot = currentRot + spins * 360 + ((N - pick) % N) * (360 / N);
+        // whole turns only, so the arrow stops on the slice we announce (plus a small nudge inside it)
+        const spins = 4 + Math.floor(Math.random() * 3);
+        const nudge = (Math.random() - 0.5) * 0.6 * (360 / N);
+        const targetRot = Math.ceil(currentRot / 360) * 360 + spins * 360 + ((N - pick) % N) * (360 / N) + nudge;
         currentRot = targetRot;
         svg.style.transition = 'transform 2.5s cubic-bezier(.17,.67,.1,1.02)';
         svg.style.transform = `rotate(${targetRot}deg)`;
@@ -314,7 +316,7 @@ export function createHud(root, camera, renderer) {
         setTimeout(() => {
           spinning = false; spinBtn.disabled = false;
           landedIdx = pick;
-          action.innerHTML = `<b>${ACTIONS[pick].emoji}</b> ${ACTIONS[pick].label}`;
+          action.innerHTML = `<b>${topics[pick].emoji}</b> ${tr(topics[pick].title)}`;
           doneBtn.classList.remove('hidden');
           sfx.good();
         }, 2600);
@@ -322,7 +324,7 @@ export function createHud(root, camera, renderer) {
       doneBtn.onclick = () => {
         sfx.good();
         api.closeOverlay();
-        if (landedIdx >= 0 && onLearn) onLearn(ACTIONS[landedIdx].topic);
+        if (landedIdx >= 0 && onLearn) onLearn(landedIdx);
       };
       backBtn.onclick = () => { sfx.pop(); api.closeOverlay(); onBack && onBack(); };
     },
@@ -331,38 +333,40 @@ export function createHud(root, camera, renderer) {
     // ----- the certificate -----
     showCertificate({ name, dream, onDone }) {
       overlay.className = 'overlay hit cert-overlay';
-      const date = new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+      const date = new Date().toLocaleDateString(lang.ar ? 'ar-EG-u-nu-latn' : undefined, { year: 'numeric', month: 'long', day: 'numeric' });
       overlay.innerHTML = `<div class="certificate">
         <div class="corner tl">✿</div><div class="corner tr">✿</div><div class="corner bl">✿</div><div class="corner br">✿</div>
         <div class="c-inner">
-          <div class="c-top">✚ Hero Town First Aid School ✚</div>
-          <h1>Certificate</h1><div class="c-sub">of Achievement</div>
-          <div class="c-line">is proudly given to</div>
-          <div class="c-name">${name}</div>
-          <div class="c-line">for learning how to help friends who are hurt,<br>and for being kind, calm and brave.</div>
-          <div class="c-title">Future ${dream}</div>
+          <div class="c-top">${tr('✚ Hero Town First Aid School ✚')}</div>
+          <h1>${tr('Certificate')}</h1><div class="c-sub">${tr('of Achievement')}</div>
+          <div class="c-line">${tr('is proudly given to')}</div>
+          <div class="c-name">${tr(name)}</div>
+          <div class="c-line">${tr('for learning how to help friends who are hurt,<br>and for being kind, calm and brave.')}</div>
+          <div class="c-title">${tr('Future ' + dream)}</div>
           <div class="c-row">
-            <div class="c-sig"><span>The First Aid Heroes Team</span><i></i>Teachers of Kindness &amp; Care</div>
+            <div class="c-sig"><span>${tr('The First Aid Heroes Team')}</span><i></i>${tr('Teachers of Kindness &amp; Care')}</div>
             <div class="seal"><b>✚</b><u></u><u class="r2"></u></div>
-            <div class="c-sig"><span>${date}</span><i></i>Date</div>
+            <div class="c-sig"><span>${date}</span><i></i>${tr('Date')}</div>
           </div>
           <div class="c-hearts">💚 ⭐ 💚 ⭐ 💚</div>
         </div></div>
-        <div class="c-btns"><button class="btn blue" id="cprint">🖨 Print</button><button class="btn" id="cdone">🏠 Menu</button></div>`;
+        <div class="c-btns"><button class="btn blue" id="cprint">${tr('🖨 Print')}</button><button class="btn" id="cdone">${tr('🏠 Menu')}</button></div>`;
       overlay.querySelector('#cdone').onclick = () => { api.closeOverlay(); onDone(); };
       overlay.querySelector('#cprint').onclick = () => { try { window.print(); } catch (e) { /* printing may be unavailable */ } };
       api.confetti(80);
     },
 
     showTitle(onPlay) {
+      const again = () => api.showTitle(onPlay);
       overlay.className = 'overlay hit';
       overlay.innerHTML = `<div class="panel">
         <div style="font-size:54px">🧒🩹🚑👧</div>
-        <h1 class="logo">First Aid Heroes</h1>
-        <p>Help your friends and become a Hero of Hero Town!</p>
+        <h1 class="logo">${tr('First Aid Heroes')}</h1>
+        <p>${tr('Help your friends and become a Hero of Hero Town!')}</p>
       </div>`;
-      const b = $('button', 'btn', '▶ Play');
+      const b = $('button', 'btn', tr('▶ Play'));
       b.style.marginTop = '6px';
+      overlay.firstChild.prepend(langButtons(again));
       overlay.firstChild.append(b);
       b.onclick = () => {
         overlay.className = '';
@@ -372,7 +376,7 @@ export function createHud(root, camera, renderer) {
     },
 
     setStars(n) { starChip.innerHTML = `⭐ ${n}`; starChip.classList.remove('hidden'); },
-    showKit(n, total) { kitChip.innerHTML = `🎒 ${n} / ${total}`; kitChip.classList.remove('hidden'); },
+    showKit(n, total, helped, people) { kitChip.innerHTML = `🎒 ${n} / ${total}${people ? ` &nbsp; ❤️ ${helped} / ${people}` : ''}`; kitChip.classList.remove('hidden'); },
     hideKit() { kitChip.classList.add('hidden'); },
     showHomeBar(on) { home.classList.toggle('hidden', !on); },
 
@@ -384,15 +388,15 @@ export function createHud(root, camera, renderer) {
 
     say(text, emoji = '🦸', sub = '', low = false) {
       sayBox.classList.toggle('low', low);
-      sayBox.innerHTML = `<div class="face">${emoji}</div><div>${text}${sub ? `<small>${sub}</small>` : ''}</div>`;
+      sayBox.innerHTML = `<div class="face">${emoji}</div><div>${tr(text)}${sub ? `<small>${tr(sub)}</small>` : ''}</div>`;
       sayBox.classList.remove('hidden');
       sayBox.style.animation = 'none'; void sayBox.offsetWidth; sayBox.style.animation = '';
     },
     hideSay() { sayBox.classList.add('hidden'); },
 
     toast(text, good = false, ms = 3800) {
-      toastBox.textContent = text;
-      toastBox.className = good ? 'good' : '';
+      toastBox.textContent = tr(text);
+      toastBox.className = good === 'bad' ? 'bad' : good ? 'good' : ''; // true = good news, 'bad' = a wrong choice
       toastBox.style.animation = 'none'; void toastBox.offsetWidth; toastBox.style.animation = '';
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => toastBox.classList.add('hidden'), ms);
@@ -403,7 +407,7 @@ export function createHud(root, camera, renderer) {
     setLabels(list) {
       api.clearLabels();
       for (const { obj, text, color } of list) {
-        const el = $('div', 'pill', text);
+        const el = $('div', 'pill', tr(text));
         el.style.setProperty('--c', color || '#b48cff');
         layer.append(el);
         labels.push({ el, obj });
@@ -417,7 +421,7 @@ export function createHud(root, camera, renderer) {
       api.clearPins();
       for (const it of items) {
         const el = $('div', `pin${it.locked ? ' locked' : ''}${it.next ? ' next' : ''}`,
-          `<div class="card"><div class="big">${it.locked ? '🔒' : it.emoji}</div><b>${it.title}</b><div class="stars">${it.locked ? 'Locked' : '★'.repeat(it.stars) + '☆'.repeat(3 - it.stars)}</div></div><div class="tail"></div>`);
+          `<div class="card"><div class="big">${it.locked ? '🔒' : it.emoji}</div><b>${tr(it.title)}</b><div class="stars">${it.locked ? tr('Locked') : '★'.repeat(it.stars) + '☆'.repeat(3 - it.stars)}</div></div><div class="tail"></div>`);
         el.style.setProperty('--c', it.color);
         el.classList.add('hit');
         el.onclick = () => it.onClick();
@@ -429,9 +433,9 @@ export function createHud(root, camera, renderer) {
 
     showWin({ emoji, title, stars, nextLabel, onNext, onTown }) {
       overlay.className = 'overlay hit';
-      overlay.innerHTML = `<div class="panel"><div style="font-size:52px">${emoji}</div><h1 class="logo" style="font-size:44px">${title}</h1>
-        <p>You helped your friend!</p><div class="stars-big">${STAR(stars)}</div></div>`;
-      const next = $('button', 'btn', nextLabel); const town = $('button', 'btn blue', '🏠 Town');
+      overlay.innerHTML = `<div class="panel"><div style="font-size:52px">${emoji}</div><h1 class="logo" style="font-size:44px">${tr(title)}</h1>
+        <p>${tr('You helped your friend!')}</p><div class="stars-big">${STAR(stars)}</div></div>`;
+      const next = $('button', 'btn', tr(nextLabel)); const town = $('button', 'btn blue', tr('🏠 Town'));
       const row = $('div'); row.style.cssText = 'display:flex;gap:14px;justify-content:center;flex-wrap:wrap';
       row.append(town, next); overlay.firstChild.append(row);
       next.onclick = () => { api.closeOverlay(); onNext(); };
@@ -443,15 +447,15 @@ export function createHud(root, camera, renderer) {
     showKitSummary(items, onDone) {
       overlay.className = 'overlay hit';
       const cards = items.map((it) =>
-        `<div class="kit-tile"><div class="kit-emoji">${it.emoji}</div><div class="kit-name">${it.label}</div></div>`
+        `<div class="kit-tile"><div class="kit-emoji">${it.emoji}</div><div class="kit-name">${tr(it.label)}</div></div>`
       ).join('');
       overlay.innerHTML = `<div class="panel wide">
         <div style="font-size:48px">🎒</div>
-        <h1 class="logo" style="font-size:36px">Your First Aid Kit</h1>
-        <p>Great job!</p>
+        <h1 class="logo" style="font-size:36px">${tr('Your First Aid Kit')}</h1>
+        <p>${tr('Great job!')}</p>
         <div class="kit-grid">${cards}</div>
       </div>`;
-      const btn = $('button', 'btn', '🏠 Back to menu');
+      const btn = $('button', 'btn', tr('🏠 Back to menu'));
       overlay.firstChild.append(btn);
       btn.onclick = () => { api.closeOverlay(); onDone && onDone(); };
       api.confetti(70);
@@ -460,7 +464,7 @@ export function createHud(root, camera, renderer) {
     showFinale({ stars, max, onReplay }) {
       overlay.className = 'overlay hit';
       overlay.innerHTML = `<div class="panel"><div class="cert"><div class="cross">💚</div><h2>Hero Certificate</h2>
-        <p style="margin:6px 0">You know how to help in 4 situations!</p><div class="stars-big" style="font-size:40px">⭐ ${stars} / ${max}</div></div>
+        <p style="margin:6px 0">You know how to help in ${max / 3} situations!</p><div class="stars-big" style="font-size:40px">⭐ ${stars} / ${max}</div></div>
         <p style="font-size:18px">Remember: tell a grown-up and call <b>123</b> when it is serious.</p></div>`;
       const b = $('button', 'btn', '🔁 Play again'); overlay.firstChild.append(b);
       b.onclick = () => { api.closeOverlay(); onReplay(); };
@@ -485,11 +489,12 @@ export function createHud(root, camera, renderer) {
     /** Called every frame so labels and pins follow their 3D positions. */
     update() {
       for (const l of labels) {
-        l.obj.getWorldPosition(tmp);
-        tmp.y += 1.9 * (l.obj.scale.y || 1) + 0.3;
+        const at = l.obj.userData.labelAt;
+        if (at && l.obj.parent) l.obj.parent.localToWorld(tmp.copy(at));
+        else { l.obj.getWorldPosition(tmp); tmp.y += 1.9 * (l.obj.scale.y || 1) + 0.3; }
         const p = project(tmp);
         l.el.style.left = p.x + 'px';
-        l.el.style.top = p.y + 'px';
+        l.el.style.top = p.y + (at ? l.el.offsetHeight : 0) + 'px'; // on the tray it hangs below its point
         l.el.style.display = p.behind ? 'none' : 'block';
       }
       const nowT = performance.now();
