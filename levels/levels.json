@@ -6,10 +6,11 @@
       "title": "Call for Help",
       "emoji": "📞",
       "place": "The Park",
-      "story": "Mia tumbled off the swing! Be a hero and get help.",
+      "who": "girl",
+      "story": "{name} tumbled off the swing! Be a hero and get help.",
       "injury": "fall",
       "steps": [
-        { "say": "Mia fell and can't get up. What should you do first?", "action": "callGrownup",
+        { "say": "{name} fell and can't get up. What should you do first?", "action": "callGrownup",
           "items": [ {"kind":"speech","label":"Call a grown-up","ok":true}, {"kind":"ball","label":"Keep playing"}, {"kind":"leaf","label":"Walk away"} ],
           "hint": "Grown-ups know what to do. Shout loudly and bring one over!",
           "source": "Flat Stan: get an adult / shout for help" },
@@ -32,7 +33,8 @@
       "title": "Scraped Knee",
       "emoji": "🩹",
       "place": "The Playground",
-      "story": "Leo scraped his knee on the playground. Let's clean and cover it!",
+      "who": "bakkar",
+      "story": "{name} scraped {his} knee on the playground. Let's clean and cover it!",
       "injury": "knee",
       "steps": [
         { "say": "First, clean hands! Which one helps?", "action": "washHands",
@@ -58,10 +60,11 @@
       "title": "Nosebleed",
       "emoji": "👃",
       "place": "The School",
-      "story": "Sara has a nosebleed at school. Stay calm and help!",
+      "who": "snohy",
+      "story": "{name} has a nosebleed at school. Stay calm and help!",
       "injury": "nose",
       "steps": [
-        { "say": "How should Sara sit? Pick the right pose.", "action": "leanForward",
+        { "say": "How should {name} sit? Pick the right pose.", "action": "leanForward",
           "items": [ {"kind":"cardBack","label":"Head back"}, {"kind":"cardFwd","label":"Lean forward","ok":true} ],
           "hint": "Lean forward so the blood does not run down the throat.",
           "source": "https://www.nhs.uk/conditions/nosebleed/" },
@@ -80,7 +83,8 @@
       "title": "Small Burn",
       "emoji": "🔥",
       "place": "The Kitchen",
-      "story": "Omar touched a hot kettle! Cool it down the right way.",
+      "who": "bakkar",
+      "story": "{name} touched a hot kettle! Cool it down the right way.",
       "injury": "burn",
       "steps": [
         { "say": "Cool the burn! What helps most?", "action": "coolBurn",
@@ -95,6 +99,408 @@
           "items": [ {"kind":"doctor","label":"Get the doctor","ok":true}, {"kind":"ball","label":"Ignore it"} ],
           "hint": "Always tell a grown-up about a burn so a doctor can check it.",
           "source": "https://www.nhs.uk/conditions/burns-and-scalds/" }
+      ]
+    },
+    {
+      "id": "cpr",
+      "title": "CPR",
+      "emoji": "❤️",
+      "place": "The Football Pitch",
+      "who": "friend",
+      "story": "{name} fell down and is not moving! Check it is safe to go close, then be a CPR hero.",
+      "injury": "cpr",
+      "open": true,
+      "steps": [
+        {
+          "say": "{name} is lying very still. What do you do first?",
+          "action": "wakeUp",
+          "items": [
+            {
+              "kind": "ball",
+              "label": "Keep playing"
+            },
+            {
+              "kind": "speech",
+              "label": "Tap and ask: Are you OK?",
+              "ok": true
+            },
+            {
+              "kind": "cup",
+              "label": "Pour water on {name}"
+            }
+          ],
+          "hint": "Tap {name}'s shoulder and ask loudly: Are you OK?",
+          "source": "https://www.sja.org.uk/first-aid-advice/primary-survey/"
+        },
+        {
+          "say": "No answer! Now find out if {name} is breathing.",
+          "action": "checkBreath",
+          "items": [
+            {
+              "kind": "clock",
+              "label": "Look, listen, feel: 10 seconds",
+              "ok": true
+            },
+            {
+              "kind": "candy",
+              "label": "Give a sweet"
+            },
+            {
+              "kind": "leaf",
+              "label": "Walk away"
+            }
+          ],
+          "hint": "Watch the chest, listen and feel for breath for up to 10 seconds. Never give food to someone who won't wake up.",
+          "source": "https://www.sja.org.uk/first-aid-advice/primary-survey/"
+        },
+        {
+          "say": "{name} is not breathing normally! Shout for a grown-up and call the ambulance.",
+          "action": "callHelp",
+          "items": [
+            {
+              "kind": "key122",
+              "label": "122"
+            },
+            {
+              "kind": "key999",
+              "label": "999"
+            },
+            {
+              "kind": "key123",
+              "label": "123",
+              "ok": true
+            }
+          ],
+          "hint": "In Egypt the ambulance is 123.",
+          "source": "Egyptian Ambulance Organization (123) - verify with medical teammate"
+        },
+        {
+          "say": "Now help {name}'s heart. Where do you push?",
+          "action": "pushChest",
+          "items": [
+            {
+              "kind": "cushion",
+              "label": "Pillow under the head"
+            },
+            {
+              "kind": "heart",
+              "label": "Middle of the chest",
+              "ok": true
+            },
+            {
+              "kind": "cup",
+              "label": "Give a drink"
+            }
+          ],
+          "hint": "Put both hands in the middle of the chest and push hard and fast.",
+          "source": "https://www.sja.org.uk/first-aid-advice/child-cpr/"
+        },
+        {
+          "say": "The grown-up found a box that can help a heart. It talks and tells you what to do!",
+          "action": "useAed",
+          "items": [
+            {
+              "kind": "aed",
+              "label": "Heart machine (AED)",
+              "ok": true
+            },
+            {
+              "kind": "kettle",
+              "label": "A kettle"
+            },
+            {
+              "kind": "ball",
+              "label": "A ball"
+            }
+          ],
+          "hint": "The AED is the box with a heart and a lightning sign. A grown-up turns it on and does what it says.",
+          "source": "https://www.sja.org.uk/first-aid-advice/how-to-use-a-defibrillator/"
+        }
+      ]
+    },
+    {
+      "id": "choking",
+      "title": "Choking",
+      "emoji": "😮",
+      "place": "The Picnic",
+      "who": "girl",
+      "story": "{name} ate too fast and food is stuck! Help {name} breathe.",
+      "injury": "choke",
+      "steps": [
+        {
+          "say": "{name} can still cough a little. What should you say?",
+          "action": "keepCoughing",
+          "items": [
+            {
+              "kind": "cup",
+              "label": "Drink water!"
+            },
+            {
+              "kind": "speech",
+              "label": "Keep coughing!",
+              "ok": true
+            },
+            {
+              "kind": "candy",
+              "label": "Eat some more!"
+            }
+          ],
+          "hint": "Coughing is the best way to push the food out. No food and no drink!",
+          "source": "https://www.sja.org.uk/first-aid-advice/child-choking/"
+        },
+        {
+          "say": "Now {name} can't cough or talk! What next?",
+          "action": "callGrownup",
+          "items": [
+            {
+              "kind": "ball",
+              "label": "Wait and see"
+            },
+            {
+              "kind": "leaf",
+              "label": "Walk away"
+            },
+            {
+              "kind": "speech",
+              "label": "Shout for a grown-up",
+              "ok": true
+            }
+          ],
+          "hint": "This is serious. Shout HELP so a grown-up comes fast.",
+          "source": "https://www.sja.org.uk/first-aid-advice/child-choking/"
+        },
+        {
+          "say": "Lean {name} forward. How do we get the food out?",
+          "action": "backBlows",
+          "items": [
+            {
+              "kind": "backslap",
+              "label": "Up to 5 back slaps",
+              "ok": true
+            },
+            {
+              "kind": "onefinger",
+              "label": "Fingers in the mouth"
+            },
+            {
+              "kind": "cushion",
+              "label": "Lie down on a pillow"
+            }
+          ],
+          "hint": "Slap firmly between the shoulder blades, up to 5 times. Never put fingers in the mouth to search.",
+          "source": "https://www.nhs.uk/baby/first-aid-and-safety/first-aid/how-to-stop-a-child-from-choking/"
+        },
+        {
+          "say": "Out it came! If it stays stuck, a grown-up squeezes the tummy and you call 123. Who should check {name} now?",
+          "action": "doctor",
+          "items": [
+            {
+              "kind": "candy",
+              "label": "Nobody, eat a sweet"
+            },
+            {
+              "kind": "doctor",
+              "label": "A doctor",
+              "ok": true
+            },
+            {
+              "kind": "ball",
+              "label": "Nobody, play ball"
+            }
+          ],
+          "hint": "After choking, a doctor should check that everything is OK.",
+          "source": "https://www.nhs.uk/baby/first-aid-and-safety/first-aid/how-to-stop-a-child-from-choking/"
+        }
+      ]
+    },
+    {
+      "id": "arm",
+      "title": "Broken Arm",
+      "emoji": "🦴",
+      "place": "The Skate Park",
+      "who": "snohy",
+      "story": "{name} fell off the skateboard. {His} arm hurts a lot and it is swelling!",
+      "injury": "arm",
+      "steps": [
+        {
+          "say": "The arm might be broken. What do you do first?",
+          "action": "callGrownup",
+          "items": [
+            {
+              "kind": "speech",
+              "label": "Call a grown-up",
+              "ok": true
+            },
+            {
+              "kind": "ball",
+              "label": "Keep skating"
+            },
+            {
+              "kind": "leaf",
+              "label": "Tell nobody"
+            }
+          ],
+          "hint": "A broken bone needs a grown-up and a doctor.",
+          "source": "https://firstaidchampions.redcross.org.uk/en/primary/first-aid-skills/broken-bone/"
+        },
+        {
+          "say": "How do we help the arm now?",
+          "action": "supportArm",
+          "items": [
+            {
+              "kind": "backslap",
+              "label": "Pull it straight"
+            },
+            {
+              "kind": "cushion",
+              "label": "Keep it still with a cushion",
+              "ok": true
+            },
+            {
+              "kind": "ball",
+              "label": "Shake it"
+            }
+          ],
+          "hint": "Never pull or move a broken bone. Keep it still and hold it up with something soft.",
+          "source": "https://www.redcross.org.uk/first-aid/learn-first-aid-for-babies-and-children/broken-bone"
+        },
+        {
+          "say": "The grown-up can hold the arm up with a cloth. Which one?",
+          "action": "sling",
+          "items": [
+            {
+              "kind": "triangle",
+              "label": "Sling bandage",
+              "ok": true
+            },
+            {
+              "kind": "tape",
+              "label": "Sticky tape"
+            },
+            {
+              "kind": "tissue",
+              "label": "A tissue"
+            }
+          ],
+          "hint": "A sling is a big triangle of cloth that goes around the neck and holds the arm.",
+          "source": "https://www.sja.org.uk/first-aid-advice/arm-sling/"
+        },
+        {
+          "say": "{name}'s arm is still and safe. Where should {he} go?",
+          "action": "doctor",
+          "items": [
+            {
+              "kind": "ball",
+              "label": "Back to skating"
+            },
+            {
+              "kind": "candy",
+              "label": "To the sweet shop"
+            },
+            {
+              "kind": "doctor",
+              "label": "To the doctor",
+              "ok": true
+            }
+          ],
+          "hint": "Only a doctor with an X-ray picture can see if the bone is broken.",
+          "source": "https://www.nhs.uk/conditions/broken-arm-or-wrist/"
+        }
+      ]
+    },
+    {
+      "id": "sting",
+      "title": "Bee Sting",
+      "emoji": "🐝",
+      "place": "The Garden",
+      "who": "girl",
+      "story": "Buzz! A bee stung {name} on the arm. Let us help {him} feel better.",
+      "injury": "sting",
+      "steps": [
+        {
+          "say": "The sting is still in the skin. How do we get it out?",
+          "action": "scrapeSting",
+          "items": [
+            {
+              "kind": "tweezers",
+              "label": "Squeeze with tweezers"
+            },
+            {
+              "kind": "bankcard",
+              "label": "Scrape with a card",
+              "ok": true
+            },
+            {
+              "kind": "leaf",
+              "label": "Rub with a leaf"
+            }
+          ],
+          "hint": "Scrape it out sideways with a card or a fingernail. Squeezing can push more venom in.",
+          "source": "https://www.nhs.uk/conditions/insect-bites-and-stings/"
+        },
+        {
+          "say": "The sting is out! What now?",
+          "action": "washArm",
+          "items": [
+            {
+              "kind": "soap",
+              "label": "Soap and water",
+              "ok": true
+            },
+            {
+              "kind": "butter",
+              "label": "Butter"
+            },
+            {
+              "kind": "puddle",
+              "label": "Mud"
+            }
+          ],
+          "hint": "Wash the skin with soap and water.",
+          "source": "https://www.nhs.uk/conditions/insect-bites-and-stings/"
+        },
+        {
+          "say": "It is swelling a little. What makes it feel better?",
+          "action": "coolSting",
+          "items": [
+            {
+              "kind": "kettle",
+              "label": "Hot water"
+            },
+            {
+              "kind": "candy",
+              "label": "Sticky sweets"
+            },
+            {
+              "kind": "coldpack",
+              "label": "Cold pack in a cloth",
+              "ok": true
+            }
+          ],
+          "hint": "Put something cold, wrapped in a cloth, on it for at least 10 minutes.",
+          "source": "https://www.nhs.uk/conditions/insect-bites-and-stings/"
+        },
+        {
+          "say": "{name} is fine. But if a face swells or it gets hard to breathe, who do you call?",
+          "action": "know123",
+          "items": [
+            {
+              "kind": "key123",
+              "label": "123: ambulance",
+              "ok": true
+            },
+            {
+              "kind": "key122",
+              "label": "122: police"
+            },
+            {
+              "kind": "ball",
+              "label": "Nobody, wait"
+            }
+          ],
+          "hint": "A swollen face or trouble breathing is an emergency. Tell a grown-up and call 123 right away.",
+          "source": "https://www.nhs.uk/conditions/insect-bites-and-stings/"
+        }
       ]
     }
   ]

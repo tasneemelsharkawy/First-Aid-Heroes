@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { COLORS } from '../materials/palette.js';
 import { lambert, phong, basic, mesh } from '../materials/materials.js';
 import { TEX } from '../textures/textures.js';
+import { tr, lang, onLang } from '../i18n/lang.js';
 
 export const STUDIO_POS = new THREE.Vector3(0, 0, -40);
 
@@ -10,15 +11,19 @@ function chalkboard() {
   const c = document.createElement('canvas');
   c.width = 1024; c.height = 420;
   const x = c.getContext('2d');
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  const draw = () => {
   x.fillStyle = '#2f6b5a'; x.fillRect(0, 0, c.width, c.height);
   x.strokeStyle = 'rgba(255,255,255,.85)'; x.lineWidth = 8; x.setLineDash([22, 12]); x.strokeRect(24, 24, c.width - 48, c.height - 48);
   x.setLineDash([]);
-  x.fillStyle = '#fff'; x.font = '700 104px "Fredoka","Trebuchet MS",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-  x.fillText('Learn First Aid', c.width / 2 + 90, c.height / 2 + 6);
+  x.fillStyle = '#fff'; x.font = `700 ${lang.ar ? 84 : 104}px "Fredoka","Baloo Bhaijaan 2","Trebuchet MS",sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText(tr('Learn First Aid'), c.width / 2 + 90, c.height / 2 + 6, 760);
   x.fillStyle = '#7ef0a8'; // green cross
   x.fillRect(95, 165, 120, 40); x.fillRect(135, 125, 40, 120);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
+  t.needsUpdate = true;
+  };
+  onLang(() => { draw(); if (lang.ar) document.fonts.load('700 84px "Baloo Bhaijaan 2"', 'ا').then(draw, () => {}); }); // again when the Arabic letters are ready
   return t;
 }
 
@@ -44,8 +49,8 @@ export function createStudio(scene) {
   }
   // a little table + stool used by some lessons
   const stool = new THREE.Group();
-  stool.add(mesh(new THREE.BoxGeometry(1.9, 0.2, 1.5), lambert(0xffffff, { map: TEX.wood(1, 1) }), 0, 0.36, 0));
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) stool.add(mesh(new THREE.BoxGeometry(0.2, 0.36, 0.2), lambert(COLORS.woodDark), sx * 0.8, 0.18, sz * 0.6));
+  stool.add(mesh(new THREE.BoxGeometry(1.9, 0.2, 0.66), lambert(0xffffff, { map: TEX.wood(1, 1) }), 0, 0.27, -0.04));
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) stool.add(mesh(new THREE.BoxGeometry(0.16, 0.26, 0.16), lambert(COLORS.woodDark), sx * 0.8, 0.13, sz * 0.2 - 0.04));
   stool.visible = false;
   g.add(stool);
   scene.add(g);

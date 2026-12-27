@@ -1,16 +1,20 @@
-// Hero Town: the cheerful island that connects all four levels.
+// Hero Town: the cheerful island that connects all the levels.
 import * as THREE from 'three';
 import { COLORS } from '../materials/palette.js';
 import { lambert, phong, standard, basic, mesh } from '../materials/materials.js';
 import { TEX } from '../textures/textures.js';
 import { addUpdater } from '../animations/animations.js';
 
-/** Positions of the four level stages on the island (also used by the camera). */
+/** Positions of the level stages on the island (also used by the camera). */
 export const STAGE_POS = [
   new THREE.Vector3(-23, 0, -7),
   new THREE.Vector3(23, 0, -7),
   new THREE.Vector3(-21, 0, 17),
   new THREE.Vector3(21, 0, 17),
+  new THREE.Vector3(-13, 0, 39),
+  new THREE.Vector3(13, 0, 39),
+  new THREE.Vector3(-30, 0, -31),
+  new THREE.Vector3(30, 0, -31),
 ];
 export const FOUNTAIN_POS = new THREE.Vector3(0, 0, 5);
 
@@ -93,7 +97,7 @@ export function createTown(scene) {
   });
 
   // trees and flowers around the edges
-  const spots = [[-38, -22], [38, -22], [-40, 6], [40, 6], [-36, 30], [36, 30], [0, -26], [-12, -30], [14, -30], [-8, 36], [10, 38], [-46, -8], [46, -8], [-30, -34], [30, -34]];
+  const spots = [[-38, -22], [38, -22], [-40, 6], [40, 6], [-36, 30], [36, 30], [0, -26], [-12, -30], [14, -30], [-8, 36], [10, 38], [-46, -8], [46, -8], [-30, -34], [30, -34], [0, 27], [-45, 18], [45, 18]].filter(([x, z]) => STAGE_POS.every((p) => Math.hypot(p.x - x, p.z - z) > 13.5));
   spots.forEach(([x, z], i) => town.add(tree(x, z, 0.9 + (i % 3) * 0.25, i)));
   const fc = [0xff7aa8, 0xffd23f, 0xb48cff, 0xff9d5c, 0xffffff];
   for (let i = 0; i < 70; i++) {

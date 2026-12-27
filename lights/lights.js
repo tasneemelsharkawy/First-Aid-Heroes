@@ -2,7 +2,6 @@
 import * as THREE from 'three';
 
 export function createLights(scene) {
-  // 1) AmbientLight: gentle fill so nothing is ever too dark or scary.
   const ambient = new THREE.AmbientLight(0xffffff, 1.15);
   scene.add(ambient);
 
@@ -21,7 +20,6 @@ export function createLights(scene) {
   sun.shadow.radius = 3;
   scene.add(sun);
 
-  // 3) SpotLight: a warm "stage light" that follows the level being played.
   const spot = new THREE.SpotLight(0xfff0c8, 0, 40, 0.65, 0.8, 1.2);
   spot.position.set(0, 16, 12);
   scene.add(spot, spot.target);

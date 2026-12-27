@@ -2,14 +2,16 @@
 // Lessons are data (content/tutorials.json); this file only holds the little animations ("acts").
 import * as THREE from 'three';
 import TUT from './tutorials.json';
-import { makeKid, makeGrownup } from '../characters/characters.js';
-import { buildHero } from '../characters/hero.js';
-import { makeItem, makeAmbulance } from '../items/items.js';
-import { tween, wait, sparkles, addUpdater } from '../animations/animations.js';
+import { makeKid, makeGrownup, LIE_UP } from '../characters/characters.js';
+import { buildHero, friendFor } from '../characters/hero.js';
+import { ikQuats, holdQuats, moveArm, armNow, earSpot, noseSpot, HOLDS } from '../characters/reach.js';
+import { makeItem, makeAmbulance, makePlaster, makeStandTap, makeSling, makeClothWrap } from '../items/items.js';
+import { cancelTweens, tween, wait, sparkles, addUpdater } from '../animations/animations.js';
 import { COLORS } from '../materials/palette.js';
 import { lambert, phong, basic, mesh } from '../materials/materials.js';
 import { sfx } from '../hud/sound.js';
 import { view } from '../engine/view.js';
+import { tr } from '../i18n/lang.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const ABORT = new Error('aborted');
@@ -23,9 +25,9 @@ export function createTutorial({ scene, camera, controls, studio, hud, flyCamera
   const tickers = [];
 
   // ---- cast ----
-  const patient = makeKid({ skin: 1, hair: 2, shirt: 3 });
+  let patient = makeKid({ character: friendFor('snohy') });
   const grown = makeGrownup(4);
-  const friend = makeKid({ skin: 2, hair: 3, shirt: 0, girl: true });
+  let friend = makeKid({ character: friendFor('girl') });
   patient.rotation.order = 'YXZ';
   let hero = buildHero();
   hero.rotation.order = 'YXZ';
@@ -40,6 +42,9 @@ export function createTutorial({ scene, camera, controls, studio, hud, flyCamera
     hero.rotation.order = 'YXZ';
     hero.position.copy(old.position); hero.rotation.y = old.rotation.y;
     G.add(hero);
+    // the hurt friend and the helper are never the same character as the hero
+    const swap = (kid, who) => { if (kid.userData.character === who) return kid; const k = makeKid({ character: who }); k.rotation.order = 'YXZ'; k.position.copy(kid.position); k.rotation.copy(kid.rotation); k.visible = kid.visible; kid.removeFromParent(); G.add(k); return k; };
+    patient = swap(patient, friendFor('snohy')); friend = swap(friend, friendFor('girl'));
     hero.userData.setHeadVisible(true);
   }
   /** Shows only the hero, slowly turning, while the child designs their look. */
@@ -59,7 +64,7 @@ export function createTutorial({ scene, camera, controls, studio, hud, flyCamera
   const chk = (r) => { if (r !== run) throw ABORT; };
   const arm = (kid, side, rot, secs = 0.5) => {
     const a = side === 'L' ? kid.userData.armL : kid.userData.armR;
-    kid.userData.busyArms = true;
+    kid.userData.busyArms = true; a.userData.hand.userData.posed = false;
     const r0 = a.rotation.toArray().slice(0, 3);
     return tween(secs, (k) => a.rotation.set(r0[0] + (rot[0] - r0[0]) * k, r0[1] + (rot[1] - r0[1]) * k, r0[2] + (rot[2] - r0[2]) * k));
   };
@@ -67,8 +72,10 @@ export function createTutorial({ scene, camera, controls, studio, hud, flyCamera
   const walk = (obj, to, secs = 1.6, ry) => {
     const from = obj.position.clone();
     obj.visible = true;
-    if (ry !== undefined) obj.rotation.y = ry;
-    return tween(secs, (k) => { obj.position.lerpVectors(from, to, k); obj.position.y = to.y + Math.abs(Math.sin(k * secs * 6)) * 0.22 * Math.sin(k * Math.PI); });
+    // face the way we walk, and turn to `ry` for the last bit
+    const end = ry !== undefined ? ry : obj.rotation.y, far = Math.hypot(to.x - from.x, to.z - from.z);
+    const way = far > 0.4 ? Math.atan2(to.x - from.x, to.z - from.z) : end, turn = Math.atan2(Math.sin(end - way), Math.cos(end - way));
+    return tween(secs, (k) => { obj.position.lerpVectors(from, to, k); obj.rotation.y = k < 1 ? way + turn * Math.max(0, (k - 0.75) / 0.25) : end; });
   };
   const addProp = (kind, pos, scale = 1.1) => {
     const p = makeItem(kind, scale);
@@ -95,10 +102,8 @@ export function createTutorial({ scene, camera, controls, studio, hud, flyCamera
   const arc = (obj, to, secs = 0.8, h = 1.6) => { const f = obj.position.clone(); return tween(secs, (k) => { obj.position.lerpVectors(f, to, k); obj.position.y += Math.sin(k * Math.PI) * h; }); };
   const fade = (obj, secs = 0.3) => { const s0 = obj.scale.x; return tween(secs, (k) => obj.scale.setScalar(Math.max(0.001, s0 * (1 - k)))).then(() => obj.removeFromParent()); };
   const say = (obj, text, ms = 1700, color, dy) => hud.burst(obj, text, ms, color, dy);
-  const spark = (v, cols) => sparkles(scene, G.localToWorld(v.clone()), 6, cols || [0xffd23f, 0xff7aa8, 0x3ed07a]);
+  const spark = (v, cols) => sparkles(G.parent, G.localToWorld(v.clone()), 6, cols || [0xffd23f, 0xff7aa8, 0x3ed07a]);
   const headOf = (k) => k.userData.head;
-  const sink = (kid, y, secs = 0.6) => { const y0 = kid.position.y; return tween(secs, (k) => (kid.position.y = y0 + (y - y0) * k)); };
-
 
   // ---- close-up inset (picture-in-picture) that zooms on the hands for the tricky steps ----
   let insetKey = null;
@@ -110,9 +115,9 @@ export function createTutorial({ scene, camera, controls, studio, hud, flyCamera
   const wW = (o, off) => (off ? o.localToWorld(off.clone()) : o.getWorldPosition(V()));
   const INSET_VIEWS = {
     cpr: () => { const c = wW(patient.userData.anchors.chest); return { look: c, pos: c.clone().add(V(-0.1, 1.3, 1.4)) }; },
-    slap: () => { const c = wW(patient.userData.upper); return { look: c, pos: c.clone().add(V(0, 0.4, 3.8)) }; },
-    squeeze: () => { const c = wW(patient.userData.upper); return { look: c, pos: c.clone().add(V(0, 0.4, 3.8)) }; },
-    patientFace: () => { const c = wW(patient.userData.head); return { look: c, pos: c.clone().add(V(1.2, 0.2, 1.3)) }; },
+    slap: () => { const c = wW(patient.userData.upper).add(V(-0.25, 0.65, 0)); return { look: c, pos: c.clone().add(V(0, 0.4, 3.8)) }; },
+    squeeze: () => { const c = wW(patient.userData.upper).add(V(-0.25, 0.65, 0)); return { look: c, pos: c.clone().add(V(0, 0.4, 3.8)) }; },
+    patientFace: () => { const c = wW(patient.userData.head); return { look: c, pos: c.clone().add(V(3.4, 0.3, 2.4)) }; },
     pinch: () => { const c = wW(patient.userData.nose); return { look: c, pos: c.clone().add(V(0.8, 0.1, 1.0)) }; },
     wrap: () => { const c = injury ? wW(injury) : wW(patient.userData.armR.userData.hand); return { look: c, pos: c.clone().add(V(0.4, 0.5, 1.0)) }; },
     water: () => { const c = wW(patient.userData.armR.userData.hand, V(0, -0.1, 0.05)); return { look: c, pos: c.clone().add(V(0.6, 0.2, 1.2)) }; },
@@ -137,33 +142,17 @@ export function createTutorial({ scene, camera, controls, studio, hud, flyCamera
     rings.forEach((r) => (r.visible = true));
   }
 
-  // ---- arm reaching: a two-bone solver so hands really land on the spot a lesson is about ----
-  const Y_DOWN = V(0, -1, 0);
-  function ikQuats(kid, side, Tw) {
-    const arm = side === 'L' ? kid.userData.armL : kid.userData.armR, ud = arm.userData;
-    const T = arm.parent.worldToLocal(Tw.clone());
-    const Sh = arm.position, L1 = ud.L1, L2 = 0.46;
-    const v = T.clone().sub(Sh); const vh = v.clone().normalize();
-    const d = Math.min(Math.max(v.length(), 0.2), (L1 + L2) * 0.995);
-    const cosA = THREE.MathUtils.clamp((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1), alpha = Math.acos(cosA);
-    const pole = V(ud.side * 0.6, -1, -0.4); pole.addScaledVector(vh, -pole.dot(vh));
-    if (pole.lengthSq() < 1e-4) pole.set(0, -1, 0); pole.normalize();
-    const E = Sh.clone().addScaledVector(vh, L1 * cosA).addScaledVector(pole, L1 * Math.sin(alpha));
-    const qa = new THREE.Quaternion().setFromUnitVectors(Y_DOWN, E.clone().sub(Sh).normalize());
-    const Tc = Sh.clone().addScaledVector(vh, d);
-    const qf = new THREE.Quaternion().setFromUnitVectors(Y_DOWN, Tc.sub(E).normalize().applyQuaternion(qa.clone().invert()));
-    return { qa, qf };
-  }
-  /** Keeps a kid's hand on a moving target (fn returns a world point). pose: relaxed|open|flat|fist|pinch|point|grip */
+  // ---- arm reaching: hands really land on the spot a lesson is about (see characters/reach.js) ----
+  /** Keeps a kid's hand on a moving target (fn returns a world point). pose: relaxed|open|flat|fist|point|grip, or one of HOLDS */
   function ikHold(kid, side, fn, ramp = 0.5, pose) {
-    const ud = kid.userData, a = side === 'L' ? ud.armL : ud.armR, f = a.userData.forearm;
+    const ud = kid.userData, hold = pose && pose.palm ? pose : null;
     ud.busyArms = true; if (side === 'R') ud.armRHeld = true;
-    if (pose) ud.setHand(side, pose);
-    const a0 = a.quaternion.clone(), f0 = f.quaternion.clone(); let t0 = null;
+    if (pose) ud.setHand(side, hold ? hold.pose : pose);
+    const from = armNow(kid, side); let t0 = null;
     tickers.push((t) => {
       if (t0 === null) t0 = t;
-      const k = Math.min(1, (t - t0) / ramp), e = k * k * (3 - 2 * k), q = ikQuats(kid, side, fn(t));
-      a.quaternion.slerpQuaternions(a0, q.qa, e); f.quaternion.slerpQuaternions(f0, q.qf, e);
+      const k = Math.min(1, (t - t0) / ramp), e = k * k * (3 - 2 * k);
+      moveArm(kid, side, from, hold ? holdQuats(kid, side, fn(t), hold) : ikQuats(kid, side, fn(t)), e);
     });
   }
 
@@ -179,12 +168,12 @@ export function createTutorial({ scene, camera, controls, studio, hud, flyCamera
     props.splice(0).forEach((p) => p.removeFromParent());
     tickers.length = 0;
     hud.clearBursts(); hud.hidePhone();
-    S.stool.visible = false; S.stool.position.set(-2.4, 0.78, 0);
+    S.stool.visible = false; S.stool.position.set(-2.4, 0.78, 0); S.stool.rotation.y = 0;
     patient.visible = true;
     injury = null;
     insetKey = null; rings.length = 0; hud.hideIllustration && hud.hideIllustration();
     cast().forEach((c) => { c.visible = true; c.traverse((o) => { if (o.isMesh) o.visible = true; }); });
-    for (const c of cast()) { c.userData.busyArms = false; c.userData.armRHeld = false; c.userData.upper.rotation.set(0, 0, 0); c.userData.upper.scale.set(1, 1, 1); c.userData.armL.rotation.set(...DOWN_L); c.userData.armR.rotation.set(...DOWN_R); for (const sd of ['armL', 'armR']) c.userData[sd].userData.forearm.rotation.set(c.userData[sd].userData.restBend, 0, 0); c.userData.setSit(false); c.userData.setHand('L', 'relaxed'); c.userData.setHand('R', 'relaxed'); c.userData.setMood('happy'); c.rotation.set(0, 0, 0); c.scale.setScalar(c.userData.baseScale || 1); }
+    for (const c of cast()) { c.userData.busyArms = false; c.userData.armRHeld = false; c.userData.upper.rotation.set(0, 0, 0); c.userData.upper.scale.set(1, 1, 1); c.userData.armL.rotation.set(...DOWN_L); c.userData.armR.rotation.set(...DOWN_R); for (const sd of ['armL', 'armR']) c.userData[sd].userData.forearm.rotation.set(c.userData[sd].userData.restBend, 0, 0); c.userData.setSit(false); c.userData.setLying(0); c.userData.setHand('L', 'relaxed'); c.userData.setHand('R', 'relaxed'); c.userData.setMood('happy'); c.rotation.set(0, 0, 0); c.scale.setScalar(c.userData.baseScale || 1); }
     patient.position.copy(A.patient); patient.rotation.y = 1.1;
     hero.position.copy(A.hero); hero.rotation.y = -1.1;
     grown.position.copy(A.grown); grown.visible = false; grown.rotation.y = -1.2;
@@ -192,13 +181,39 @@ export function createTutorial({ scene, camera, controls, studio, hud, flyCamera
     hero.userData.setHeadVisible(true);
   }
 
-  const lie = () => { patient.rotation.set(-Math.PI / 2, Math.PI / 2, 0); patient.position.set(1.3, 0.78 + 0.72, 0.4); };
-  const KNEEL_Y = 0.43;
-  const kneelPose = () => { hero.position.set(-0.4, KNEEL_Y, -0.65); hero.rotation.set(0, 0, 0); hero.userData.upper.rotation.x = 0.5; };
+  const lie = () => { patient.rotation.set(-Math.PI / 2, Math.PI / 2, 0); patient.position.set(1.3, 0.78 + LIE_UP, 0.4); patient.userData.setLying(1); };
+  const LEAN = 0.75; // how far a kneeling helper bends forward
+  const kneelDown = (kid, secs = 0.6) => tween(secs, (k) => kid.userData.setKneel(k));
+  const kneelPose = () => { hero.position.set(-0.4, A.hero.y, -0.6); hero.rotation.set(0, 0, 0); hero.userData.setKneel(1); hero.userData.upper.rotation.x = LEAN; };
 
   /** Shows only a kid's arms and hands (the "helper's arms" that demonstrate a step on the one person on screen). */
   const armsOnly = (kid) => { kid.visible = true; kid.traverse((o) => { if (o.isMesh) o.visible = false; }); for (const a of [kid.userData.armL, kid.userData.armR]) a.traverse((o) => { if (o.isMesh) o.visible = true; }); };
 
+  // ---- poses for the CPR, recovery, broken bone, bee sting and heat lessons ----
+  let stinger = null;
+  const LYING = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, Math.PI / 2, 0, 'YXZ'));
+  /** Rolls the lying patient from the back (k = 0) onto the side, facing us (k = 1). */
+  function toSide(k) {
+    const u = patient.userData, [lower, top] = u.legs;
+    patient.quaternion.copy(LYING).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), -k * Math.PI / 2));
+    patient.position.set(1.3, 0.78 + LIE_UP + 0.31 * k, 0.4 - 0.15 * k); u.setLying(1 - k);
+    u.busyArms = true;
+    u.armL.rotation.set(-1.5 * k, 0, -0.12); // the arm on the ground lies out in front
+    u.armR.rotation.set(-1.9 * k, 0, 0.12 - 0.75 * k); u.armR.userData.forearm.rotation.set(u.armR.userData.restBend - 1.3 * k, 0, 0); // the other hand goes under the cheek
+    top.leg.rotation.x = -1.25 * k; top.shin.rotation.x = 1.35 * k; lower.leg.rotation.x = -0.1 * k;
+  }
+  /** The hurt right arm rests across the tummy, and the other hand holds it. */
+  function holdArm() {
+    const up = patient.userData.upper;
+    ikHold(patient, 'R', () => up.localToWorld(V(-0.06, 0.52, 0.44)), 0.01, 'relaxed');
+    ikHold(patient, 'L', () => up.localToWorld(V(0.02, 0.38, 0.46)), 0.01, 'open');
+  }
+  function redFace() { // hot cheeks and sweat
+    for (const s of [-1, 1]) { const c = mesh(new THREE.SphereGeometry(0.13, 14, 10), basic(0xff6a5a, { transparent: true, opacity: 0.75 }), s * 0.33, -0.14, 0.5); c.scale.z = 0.35; patient.userData.head.add(c); props.push(c); }
+    for (let i = 0; i < 3; i++) { const d = mesh(new THREE.SphereGeometry(0.045, 10, 8), basic(0x7fd0ff), 0, 0, 0.56); patient.userData.head.add(d); props.push(d); tickers.push((t) => { const k = (t * 0.45 + i / 3) % 1; d.position.set(-0.3 + i * 0.3, 0.32 - k * 0.5, 0.55); d.scale.set(1, 1.4, 1).multiplyScalar(1 - k * 0.5); }); }
+  }
+
+  let slapBack = 1; // 1 = hand drawn back, 0 = hand touching between the shoulders
   const SETUP = {
     standSad: () => patient.userData.setMood('sad'),
     group: () => { grown.visible = true; grown.position.set(6, A.grown.y, 0); friend.visible = true; friend.position.set(-6, A.friend.y, 0.6); patient.position.set(-2.4, A.patient.y, 0); patient.userData.setMood('sad'); },
@@ -206,27 +221,34 @@ export function createTutorial({ scene, camera, controls, studio, hud, flyCamera
     cutBig: () => { patient.rotation.y = 0.15; patient.userData.setMood('ouch'); patient.userData.armRHeld = true; patient.userData.armR.rotation.set(-1.15, 0, 0.35); injury = patch(patient.userData.armR, V(0, -0.62, 0.075), 0.14, 0xd93a4e); },
     nose: () => { patient.rotation.y = 0.3; patient.userData.setMood('worried'); injury = mesh(new THREE.SphereGeometry(0.07, 10, 8), lambert(0xe03a4e), 0, -0.1, 0.05); patient.userData.nose.add(injury); props.push(injury); tickers.push((t) => { if (injury.visible) { injury.position.y = -0.1 - ((t * 0.8) % 1) * 0.35; } }); },
     noseSit: () => { SETUP.nose(); S.stool.visible = true; S.stool.position.set(-2.4, 0.78, 0); patient.userData.setSit(true); patient.position.set(-2.4, 0.22, -0.1); patient.userData.upper.rotation.x = 0.05; },
-    noseSitPinch: () => { SETUP.noseSit(); patient.userData.upper.rotation.x = 0.35; injury.visible = false; ikHold(patient, 'R', () => patient.userData.nose.localToWorld(V(0.03, -0.05, 0.1)), 0.01, 'pinch'); },
-    lying: () => { lie(); patient.userData.setMood('ouch'); patient.userData.upper.rotation.x = 0; hero.position.set(2.6, A.hero.y, 1.4); hero.rotation.y = -0.9; },
-    lyingKneel: () => { lie(); patient.userData.setMood('ouch'); kneelPose(); },
+    noseSitPinch: () => { SETUP.noseSit(); patient.userData.upper.rotation.x = 0.35; injury.visible = false; ikHold(patient, 'R', () => noseSpot(patient), 0.01, HOLDS.nose); },
+    lying: () => { lie(); hero.userData.setMood('worried'); patient.userData.setMood('ouch'); patient.userData.upper.rotation.x = 0; hero.position.set(2.6, A.hero.y, 1.4); hero.rotation.y = -0.9; },
+    lyingKneel: () => { lie(); hero.userData.setMood('worried'); patient.userData.setMood('ouch'); kneelPose(); },
     choke: () => { hero.visible = false; patient.position.set(1.0, A.patient.y, 0); patient.rotation.y = Math.PI / 2; hero.position.set(-1.8, A.hero.y, -0.3); hero.rotation.y = Math.PI / 2; patient.userData.setMood('ouch'); patient.userData.upper.rotation.x = 0.3; for (const sd of ['L', 'R']) ikHold(patient, sd, () => patient.userData.anchors.throat.localToWorld(V(sd === 'L' ? -0.1 : 0.1, -0.1, 0.12)), 0.01, 'open'); },
-    chokeBehind: () => { SETUP.choke(); hero.visible = true; hero.position.set(-1.5, A.hero.y, 0.4); hero.rotation.y = Math.PI / 2; hero.userData.upper.rotation.x = 0.1; },
-    burn: () => { SETUP.burnArm(); S.stool.visible = true; S.stool.position.set(6, 0.78, -1); addProp('kettle', V(6, 1.28, -1), 0.8); },
+    chokeBehind: () => { SETUP.choke(); hero.visible = true; hero.position.set(0, A.hero.y, 0.05); hero.rotation.y = Math.PI / 2; hero.userData.upper.rotation.x = 0.08; },
+    // ready to help from the first moment: one hand steadies the shoulder, the other is raised to slap
+    chokeSlap: () => { SETUP.chokeBehind(); slapBack = 1; ikHold(hero, 'R', () => patient.userData.anchors.shoulderR.localToWorld(V(-0.02, -0.04, -0.12)), 0.01, 'open'); ikHold(hero, 'L', () => patient.userData.anchors.back.localToWorld(V(0, 0.2 * slapBack, -0.05 - 0.42 * slapBack)), 0.01, 'flat'); },
+    burn: () => { SETUP.burnArm(); S.stool.visible = true; S.stool.position.set(6, 0.78, -1); addProp('kettle', V(6, 1.19, -1), 0.8); },
     burnArm: () => { patient.rotation.y = 0.3; patient.userData.setMood('ouch'); patient.userData.armRHeld = true; patient.userData.armR.rotation.set(-1.3, 0, 0.45); injury = mesh(new THREE.SphereGeometry(0.1, 12, 10), lambert(COLORS.burn), 0, -0.02, 0.06); injury.scale.set(1.2, 1, 0.6); patient.userData.armR.userData.hand.add(injury); props.push(injury); },
+    onSide: () => { SETUP.lyingKneel(); toSide(1); hero.userData.upper.rotation.x = 0.35; },
+    armHurt: () => { patient.rotation.y = 0.25; patient.userData.setMood('ouch'); holdArm(); injury = mesh(new THREE.SphereGeometry(0.09, 14, 10), lambert(0xff8f86), 0, 0, -0.01); injury.scale.set(1.1, 1.3, 0.6); patient.userData.anchors.forearmMid.add(injury); props.push(injury); },
+    stung0: () => { patient.rotation.y = 0.3; patient.userData.armRHeld = true; patient.userData.armR.rotation.set(-1.15, 0, 0.35); },
+    stung: () => { SETUP.stung0(); patient.userData.setMood('ouch'); injury = mesh(new THREE.SphereGeometry(0.075, 14, 10), lambert(0xff8f86), 0, 0, 0); injury.scale.z = 0.5; stinger = mesh(new THREE.ConeGeometry(0.014, 0.1, 8), lambert(0x3a2a20), 0, 0, 0.07); stinger.rotation.x = Math.PI / 2; const at = patient.userData.anchors.forearmMid; at.add(injury, stinger); props.push(injury, stinger); },
+    stungOut: () => { SETUP.stung(); stinger.visible = false; patient.userData.setMood('sad'); },
+    hot: () => { patient.rotation.y = 0.3; patient.userData.setMood('sad'); redFace(); const sun = mesh(new THREE.SphereGeometry(0.7, 20, 14), basic(COLORS.sun), -5.2, 6.2, -1.5); G.add(sun); props.push(sun); tickers.push((t) => sun.scale.setScalar(1 + Math.sin(t * 3) * 0.06)); },
+    shade: () => { patient.userData.setMood('sad'); redFace(); addProp('umbrella', V(-0.4, 0.78, -1.7), 1); patient.position.set(-1, A.patient.y, 0.4); hero.position.set(2.6, A.hero.y, 1); },
+    shadeSit: () => { SETUP.shade(); S.stool.visible = true; S.stool.position.set(-1.4, 0.78, 0); patient.userData.setSit(true); patient.position.set(-1.4, 0.22, -0.1); patient.rotation.y = 0.5; S.stool.rotation.y = 0.5; hero.position.set(1.2, A.hero.y, 0.5); },
     bump: () => { patient.rotation.y = 0.3; patient.userData.setMood('ouch'); injury = mesh(new THREE.SphereGeometry(0.2, 12, 10), lambert(0xffa07a), 0.3, 0.0, 0.6); injury.scale.set(1, 1, 0.5); patient.userData.head.add(injury); injury.position.set(0.3, 0.45, 0.55); props.push(injury); },
   };
-
 
   /** Builds a clean bandage on the right forearm: one thick, slightly rounded white wrap with a coloured end-tab. */
   function makeBandage(color) {
     const g = new THREE.Group();
-    // one solid white sleeve (slightly puffy at the middle, like a real wrap)
     const wrap = mesh(new THREE.CylinderGeometry(0.115, 0.115, 0.42, 24), lambert(0xffffff), 0, 0, 0);
     g.add(wrap);
     // soft rounded end caps
     const top = mesh(new THREE.SphereGeometry(0.115, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), lambert(0xffffff), 0, 0.21, 0); g.add(top);
     const bot = mesh(new THREE.SphereGeometry(0.115, 20, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), lambert(0xffffff), 0, -0.21, 0); g.add(bot);
-    // single thin coloured stripe (the folded end of the bandage) at the middle, which looks like a wrap finish
     const stripe = mesh(new THREE.CylinderGeometry(0.118, 0.118, 0.08, 24), lambert(color || 0xff7aa8), 0, 0.02, 0);
     g.add(stripe);
     // little clasp pin at the front
@@ -249,29 +271,21 @@ export function createTutorial({ scene, camera, controls, studio, hud, flyCamera
   };
   const phoneOnHero = async () => {
     const ph = new THREE.Group();
-    ph.position.set(0, 0, 0);
-    const body = mesh(new THREE.BoxGeometry(0.2, 0.42, 0.06), phong(0x3a4160), 0, 0, 0);
+    ph.position.set(0, -0.15, 0.078); // on the palm, with the fingers behind it
+    const body = mesh(new THREE.BoxGeometry(0.17, 0.36, 0.045), phong(0x3a4160), 0, 0, 0);
     ph.add(body);
-    // screen (bright green) on both sides so it shows regardless of orientation
-    ph.add(mesh(new THREE.PlaneGeometry(0.16, 0.34), basic(0x7cf0c0), 0, 0, 0.035));
-    ph.add(mesh(new THREE.PlaneGeometry(0.16, 0.34), basic(0x7cf0c0), 0, 0, -0.035).rotateY(Math.PI));
+    ph.add(mesh(new THREE.PlaneGeometry(0.14, 0.3), basic(0x7cf0c0), 0, 0, 0.024));
     // small speaker slot at the top
-    ph.add(mesh(new THREE.BoxGeometry(0.05, 0.01, 0.01), basic(0x111), 0, 0.17, 0.036));
+    ph.add(mesh(new THREE.BoxGeometry(0.05, 0.01, 0.01), basic(0x111), 0, -0.165, 0.024));
     hero.userData.armR.userData.hand.add(ph); props.push(ph);
-    hero.userData.setHand('R', 'grip');
-    ikHold(hero, 'R', () => hero.userData.anchors.ear.localToWorld(V(0.3, 0.0, 0.12)), 0.6, 'grip');
+    ikHold(hero, 'R', () => earSpot(hero), 0.6, HOLDS.phone);
     await wait(0.8);
   };
   let press = 0;
   const stackHands = () => { const tg = (sd) => () => patient.userData.anchors.chest.localToWorld(V(sd * 0.035, 0.0, 0.08 - 0.14 * press)); ikHold(hero, 'L', tg(-1), 0.6, 'flat'); ikHold(hero, 'R', tg(1), 0.6, 'flat'); };
   const pulseChest = (secs, amp = 0.07) => tween(secs, (k) => patient.userData.upper.scale.set(1, 1 + Math.sin(k * secs * 5) * amp, 1), (t) => t);
-  const comp = async (n) => { for (let i = 0; i < n; i++) { sfx.pop(); await tween(0.28, (k) => { hero.userData.upper.rotation.x = 0.5 + Math.sin(k * Math.PI) * 0.2; patient.userData.upper.scale.y = 1 - Math.sin(k * Math.PI) * 0.1; press = Math.sin(k * Math.PI); }); } };
+  const comp = async (n) => { for (let i = 0; i < n; i++) { sfx.pop(); await tween(0.52, (k) => { hero.userData.upper.rotation.x = LEAN + Math.sin(k * Math.PI) * 0.2; patient.userData.upper.scale.y = 1 - Math.sin(k * Math.PI) * 0.1; press = Math.sin(k * Math.PI); }); } };
 
-
-
-
-  // Cartoon illustrations (Flat Stan style). One SVG per STEP, keyed "topicId:stepIndex".
-  // A reusable cartoon kid: standing by default; options tune the pose, mood and props.
   function kid(opts) {
     const o = Object.assign({ x: 350, y: 240, s: 1, mood: 'happy', shirt: '#4aa3ff', shorts: '#4a89d6', skin: '#f6c28b' }, opts);
     const M = o.mood;
@@ -280,8 +294,6 @@ export function createTutorial({ scene, camera, controls, studio, hud, flyCamera
                   M === 'shout' ? `<ellipse cx="0" cy="-42" rx="16" ry="14" fill="#7a2f45" stroke="#2a2244" stroke-width="2"/>` :
                   M === 'worried' ? `<ellipse cx="0" cy="-45" rx="9" ry="4" fill="#7a2f45"/>` :
                   `<path d="M-12 -48 Q0 -38 12 -48" stroke="#2a2244" stroke-width="3" fill="none" stroke-linecap="round"/>`;
-    // Head tuned down to r=38 (was 48) and dropped lower (cy=-52) with a small
-    // neck block so it attaches naturally to the torso instead of floating.
     const mouth2 = M === 'ouch' ? `<ellipse cx="0" cy="-38" rx="9" ry="6" fill="#7a2f45"/>` :
                    M === 'sad' ? `<path d="M-10 -34 Q0 -40 10 -34" stroke="#2a2244" stroke-width="3" fill="none" stroke-linecap="round"/>` :
                    M === 'shout' ? `<ellipse cx="0" cy="-36" rx="13" ry="11" fill="#7a2f45" stroke="#2a2244" stroke-width="2"/>` :
@@ -318,11 +330,6 @@ export function createTutorial({ scene, camera, controls, studio, hud, flyCamera
       ${o.extraFront || ''}
     </g>`;
   }
-  // One neutral warm-cream background used for EVERY tutorial scene - plain,
-  // no decorative stars/crosses. The viewBox is SQUARE (700 × 700) so the SVG
-  // never has to stretch, and `preserveAspectRatio="xMidYMid meet"` keeps
-  // characters perfectly proportioned no matter the window size.
-  // The illustration area is 700 × 580, with a caption bar at the bottom.
   const BG = '#f6ecd8';
   const BG_ACCENT = '#e3cf9d';
   function scene(_bg, inside, caption) {
@@ -330,12 +337,7 @@ export function createTutorial({ scene, camera, controls, studio, hud, flyCamera
   }
   const bubble = (x, y, w, h, text, color) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#fff" stroke="#2a2244" stroke-width="3" rx="16"/><text x="${x + w/2}" y="${y + h/2 + 8}" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="22" font-weight="700" fill="${color || '#e94435'}">${text}</text>`;
 
-
   function lyingKid(x, y) {
-    // Minimal side-profile head of a person lying face-up: the face points UP,
-    // so the nose bump sticks UP out of the top of the head. One closed eye is
-    // visible. No mouth, no detailed hair - just a simple cap on the back of
-    // the head (the LEFT side of the circle, opposite the body).
     return `<g transform="translate(${x},${y})">
       <!-- round head -->
       <circle cx="0" cy="0" r="40" fill="#f6c28b" stroke="#2a2244" stroke-width="4"/>
@@ -488,10 +490,6 @@ export function createTutorial({ scene, camera, controls, studio, hud, flyCamera
       `<text x="520" y="150" font-family="Fredoka,sans-serif" font-size="48" font-weight="700" fill="#e94435">🚫</text><text x="520" y="200" font-family="Fredoka,sans-serif" font-size="20" font-weight="700" fill="#2a2244">Do NOT blow</text><text x="520" y="230" font-family="Fredoka,sans-serif" font-size="20" font-weight="700" fill="#2a2244">or pick</text>`,
       'Do not blow or pick - it may start again'),
 
-    // FLOOR topic was removed entirely.
-
-    // CPR topic was removed entirely.
-
     // BURN
     'burn:0': () => scene('#e94435',
       kid({x: 350, y: 420, mood: 'ouch',
@@ -506,10 +504,6 @@ export function createTutorial({ scene, camera, controls, studio, hud, flyCamera
       // Hero stands right beside the sink
       kid({x: 500, y: 430, s: 0.85, mood: 'worried',
         armsL: `<g></g>`}) +
-      // LEFT ARM: a continuous skin-tone capsule from the character's LEFT SHOULDER
-      // (world coords ~465, 425 for a kid at x=500 s=0.85) down into the sink basin.
-      // Then an actual HAND at the end: palm + four fingers + thumb, all in the same
-      // skin tone (#f6c28b) as the character, with the same dark outline.
       `<!-- the arm itself: outline + skin stroke -->
        <path d="M465 426 Q400 450 320 468" stroke="#2a2244" stroke-width="22" fill="none" stroke-linecap="round"/>
        <path d="M465 426 Q400 450 320 468" stroke="#f6c28b" stroke-width="17" fill="none" stroke-linecap="round"/>
@@ -527,7 +521,6 @@ export function createTutorial({ scene, camera, controls, studio, hud, flyCamera
        <text x="600" y="150" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="20" font-weight="700" fill="#e94435">10 min</text>`,
       'Cold running water on the burn, 10 minutes'),
     'burn:2': () => scene('#e94435',
-      // Big bucket of cold water and an arm plunged into it so the burn soaks.
       `<path d="M240 300 L300 460 L540 460 L600 300 Z" fill="#4aa3ff" stroke="#2a2244" stroke-width="4"/>
        <ellipse cx="420" cy="300" rx="180" ry="26" fill="#6fe0d2" stroke="#2a2244" stroke-width="3"/>
        <ellipse cx="420" cy="310" rx="150" ry="18" fill="#8aeadd"/>` +
@@ -536,8 +529,6 @@ export function createTutorial({ scene, camera, controls, studio, hud, flyCamera
        <!-- water ripple where the arm enters -->
        <ellipse cx="420" cy="302" rx="42" ry="8" fill="#ffffff" opacity="0.7"/>
        <ellipse cx="420" cy="302" rx="62" ry="10" fill="none" stroke="#ffffff" stroke-width="3" opacity="0.6"/>` +
-      // PROPER HAND submerged - palm + four fingers pointing down + thumb on the side.
-      // Everything stays within the bucket outline.
       `<!-- palm (rounded square) -->
        <rect x="388" y="310" width="64" height="55" rx="18" fill="#ffc4b0" stroke="#2a2244" stroke-width="3"/>
        <!-- four fingers pointing DOWN below the palm -->
@@ -605,10 +596,6 @@ export function createTutorial({ scene, camera, controls, studio, hud, flyCamera
       'Never put ice straight on skin, wrap it first'),
   };
 
-  // Choking-lesson sketches. Use the shared scene() + kid() helpers so the
-  // characters keep proper proportions (full body with legs and arms) and the
-  // scenes share the same cream background and bottom caption bar as the rest
-  // of the tutorials.
   const CHOKE_ILLS = {
     cough: scene('#f6ecd8',
       kid({ x: 350, y: 430, s: 0.75, mood: 'ouch', shirt: '#3ed07a',
@@ -620,9 +607,6 @@ export function createTutorial({ scene, camera, controls, studio, hud, flyCamera
       `<path d="M280 360 L255 340 M290 345 L270 320 M420 360 L445 340 M410 345 L430 320" stroke="#ff4b6e" stroke-width="4" stroke-linecap="round" fill="none"/>`,
       'If they are coughing, let them try to cough it out'),
 
-    // Slaps: a simple icon-style illustration. We show a BACK silhouette
-    // (torso + hair of the victim from behind) with a hand slapping between
-    // the shoulders, plus impact lines. No tangled two-character pose.
     slaps: scene('#f6ecd8',
       // victim seen from behind: head + torso only, centered
       `<g transform="translate(350,340)">
@@ -636,7 +620,6 @@ export function createTutorial({ scene, camera, controls, studio, hud, flyCamera
         <rect x="-18" y="56" width="36" height="24" fill="#f6c28b" stroke="#2a2244" stroke-width="3"/>
         <rect x="-90" y="78" width="180" height="180" fill="#3ed07a" stroke="#2a2244" stroke-width="4" rx="22"/>
       </g>` +
-      // Helper's arm curving down onto the UPPER BACK (lower on the victim).
       `<path d="M560 230 Q520 350 440 430" stroke="#2a2244" stroke-width="22" fill="none" stroke-linecap="round"/>
        <path d="M560 230 Q520 350 440 430" stroke="#f6c28b" stroke-width="17" fill="none" stroke-linecap="round"/>
        <!-- Smooth open hand, drawn as ONE continuous path (palm + four finger
@@ -669,13 +652,9 @@ export function createTutorial({ scene, camera, controls, studio, hud, flyCamera
        </g>`,
       'Stand behind them and slap 5 times between the shoulders'),
 
-    // Squeeze: icon-style illustration - a torso/belt with two arms wrapped
-    // around it from behind, fists clasped at the belly, and squeeze arrows.
     squeeze: scene('#f6ecd8',
-      // torso + waistband (no head needed - the diagram focuses on the arms)
       `<rect x="260" y="200" width="180" height="200" fill="#3ed07a" stroke="#2a2244" stroke-width="4" rx="22"/>
        <rect x="252" y="400" width="196" height="50" fill="#4a89d6" stroke="#2a2244" stroke-width="4" rx="10"/>` +
-      // two arms wrapping around from BEHIND (they come IN from the sides)
       `<path d="M140 340 Q220 310 310 340" stroke="#2a2244" stroke-width="26" fill="none" stroke-linecap="round"/>
        <path d="M140 340 Q220 310 310 340" stroke="#f6c28b" stroke-width="20" fill="none" stroke-linecap="round"/>
        <path d="M560 340 Q480 310 390 340" stroke="#2a2244" stroke-width="26" fill="none" stroke-linecap="round"/>
@@ -690,12 +669,7 @@ export function createTutorial({ scene, camera, controls, studio, hud, flyCamera
       `<text x="350" y="500" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="22" font-weight="700" fill="#ff4b6e">SQUEEZE</text>`,
       'Put your arms around their tummy and squeeze 5 times'),
 
-    // Collapse: patient lying on the ground + hero standing beside shouting
-    // HELP with a phone icon. Cleaned up spacing, arm reaches up clearly.
     collapse: scene('#f6ecd8',
-      // Hero standing on the right calling for help - the patient is NOT drawn
-      // here; instead a cartoon thought/speech cloud with the instruction fills
-      // the left side of the frame.
       kid({ x: 520, y: 460, s: 0.9, mood: 'shout', shirt: '#4aa3ff',
         armsL: `<path d="M-45 -5 Q-80 -60 -55 -115" stroke="#2a2244" stroke-width="22" fill="none" stroke-linecap="round"/>
                 <path d="M-45 -5 Q-80 -60 -55 -115" stroke="#f6c28b" stroke-width="17" fill="none" stroke-linecap="round"/>` }) +
@@ -738,7 +712,7 @@ export function createTutorial({ scene, camera, controls, studio, hud, flyCamera
     async chips(r) { await phoneOnHero(); say(hero, '🧒 My name is…', 3800, '#4aa3ff', 3.6); await wait(1.1); hud.burst(hero, '📍 I am at the park', 3000, '#3ed07a', 5.0); await wait(1.1); hud.burst(hero, '🤕 My friend fell', 2200, '#ff9d5c', 6.4); await wait(2.2); },
     async chipsAmbulance(r) { await ACT.chips(r); chk(r); const amb = makeAmbulance(); amb.position.set(-18, A.hero.y, -3); G.add(amb); props.push(amb); sfx.siren(); tickers.push((t) => amb.userData.light.material.color.setHex(Math.floor(t * 6) % 2 ? 0xff4b5c : 0x5aa9ff)); await tween(2.2, (k) => (amb.position.x = -18 + k * 8)); patient.userData.setMood('happy'); },
     async friendGoes(r) { friend.visible = true; friend.position.set(-5, A.friend.y, 1.2); say(friend, "I'll get a grown-up!", 2000, '#b48cff'); await walk(friend, V(-11, A.friend.y, 1.2), 1.2, -1.5); grown.visible = true; grown.position.set(-12.5, A.grown.y, 0); await Promise.all([walk(friend, V(-6.4, A.friend.y, 1.2), 1.6, 1.4), walk(grown, V(-7.6, A.grown.y, 0.2), 1.6, 1.4)]); chk(r); say(hero, 'I stay with you', 1800, '#3ed07a'); },
-    async plaster(r) { pointAt(injury, 0.3); const tgt = toLocal(injury); const p = addProp('bandage', tgt.clone().add(V(1.4, 0.9, 0.8)), 0.4); await wait(0.5); await arc(p, tgt.clone().add(V(0, 0.08, 0.1)), 0.9, 0.8); sfx.good(); injury.visible = false; p.rotation.set(0.4, 0, 0.3); patient.userData.setMood('happy'); spark(p.position, [0xffc79a, 0xffffff]); },
+    async plaster(r) { pointAt(injury, 0.3); const tgt = toLocal(injury); const p = addProp('bandage', tgt.clone().add(V(1.4, 0.9, 0.8)), 0.22); await wait(0.5); await arc(p, tgt.clone().add(V(0, 0.08, 0.1)), 0.9, 0.8); p.visible = false; const on = makePlaster(0.105, 0.1); const lower = patient.userData.armR.userData.forearm; on.position.set(0, lower.worldToLocal(injury.getWorldPosition(V())).y, 0); lower.add(on); props.push(on); sfx.good(); injury.visible = false; patient.userData.setMood('happy'); spark(tgt, [0xffc79a, 0xffffff]); },
     async bandage(r) {
       pointAt(injury, 0.3);
       const tgt = toLocal(injury);
@@ -768,34 +742,101 @@ export function createTutorial({ scene, camera, controls, studio, hud, flyCamera
       await wait(0.6);
     },
     async sitDown(r) { S.stool.visible = true; say(hero, 'Sit down. Stay calm.', 2200, '#4aa3ff'); await arm(hero, 'R', [-1.3, 0, 0.4], 0.5); patient.userData.setSit(true); await tween(0.8, (k) => { patient.position.y = A.patient.y + (0.22 - A.patient.y) * k; patient.position.z = -0.1 * k; }); patient.userData.upper.rotation.x = 0.05; sfx.good(); spark(patient.position.clone().add(V(0, 3, 0)), [0xbfe9ff, 0xffffff]); },
-    async pinch(r) { pointAt(patient.userData.nose, 0.3); await tween(0.8, (k) => (patient.userData.upper.rotation.x = 0.05 + 0.3 * k)); ikHold(patient, 'R', () => patient.userData.nose.localToWorld(V(0.03, -0.05, 0.1)), 0.7, 'pinch'); await wait(0.8); injury.visible = false; say(patient, 'Soft part!', 2200, '#4aa3ff'); sfx.good(); await wait(1.4); },
+    async pinch(r) { pointAt(patient.userData.nose, 0.3); await tween(0.8, (k) => (patient.userData.upper.rotation.x = 0.05 + 0.3 * k)); ikHold(patient, 'R', () => noseSpot(patient), 0.7, HOLDS.nose); await wait(0.8); injury.visible = false; say(patient, 'Soft part!', 2200, '#4aa3ff'); sfx.good(); await wait(1.4); },
     async dontBlow(r) { const t = addProp('tissue', toLocal(patient.userData.nose, V(0.9, -0.3, 0.6)), 0.7); say(patient, '🚫 Don’t blow!', 2400, '#ff6b6b'); await wait(1.4); hud.burst(patient, '🚫 Don’t pick!', 2200, '#ff6b6b', 5.2); await wait(2.2); },
-    async askLoud(r) { await walk(hero, V(-0.4, A.hero.y, -0.65), 0.9, 0); await sink(hero, KNEEL_Y, 0.5); say(hero, 'Are you alright?!', 2200, '#ff9d5c'); sfx.pop(); await wait(1.4); say(patient, 'Zzz…', 1800, '#9aa0b8', 2.4); await wait(1.6); },
+    async askLoud(r) { await walk(hero, V(-0.4, A.hero.y, -0.6), 0.9, 0); await kneelDown(hero, 0.5); say(hero, 'Are you alright?!', 2200, '#ff9d5c'); sfx.pop(); await wait(1.4); say(patient, 'Zzz…', 1800, '#9aa0b8', 2.4); await wait(1.6); },
     async shake(r) { pointAt(patient.userData.anchors.shoulderR, 0.38); say(hero, 'Hello?! Wake up!', 2000, '#ff9d5c'); for (const sd of [-1, 1]) ikHold(hero, sd < 0 ? 'L' : 'R', (t) => patient.userData.anchors[sd < 0 ? 'shoulderL' : 'shoulderR'].localToWorld(V(sd * 0.06, 0.12, 0.08 + Math.sin(t * 28) * 0.03)), 0.6, 'open'); await tween(2.2, (k) => { patient.rotation.z = Math.sin(k * 36) * 0.04; }, (t) => t); patient.rotation.z = 0; },
     async see(r) { pointAt(patient.userData.anchors.chest, 0.55); say(patient, '👀 SEE', 3000, '#4aa3ff', 2.6); await pulseChest(3.2); },
     async feel(r) { pointAt(patient.userData.anchors.chest, 0.55); ikHold(hero, 'R', () => patient.userData.anchors.mouth.localToWorld(V(0.3, 0.0, 0.14)), 0.7, 'open'); say(patient, '✋ FEEL', 3000, '#ff7aa8', 2.6); await pulseChest(3.2); },
-    async hear(r) { pointAt(patient.userData.anchors.mouth, 0.3); await tween(0.7, (k) => (hero.userData.upper.rotation.x = 0.5 + 0.3 * k)); say(patient, '👂 HEAR', 3000, '#3ed07a', 2.4); await pulseChest(3, 0.04); sfx.pop(); },
+    async hear(r) { pointAt(patient.userData.anchors.mouth, 0.3); await tween(0.7, (k) => (hero.userData.upper.rotation.x = LEAN + 0.2 * k)); say(patient, '👂 HEAR', 3000, '#3ed07a', 2.4); await pulseChest(3, 0.04); sfx.pop(); },
     async shoutPhone(r) { await arms(hero, UP_L, UP_R, 0.3); say(hero, 'HELP!', 1600, '#ff6b6b', 4.4); sfx.pop(); await wait(1.2); await arm(hero, 'L', DOWN_L, 0.3); await phoneOnHero(); await hud.phoneType('123'); chk(r); hud.hidePhone(); },
-    async kneel(r) { await walk(hero, V(-0.4, A.hero.y, -0.65), 1.0, 0); await sink(hero, KNEEL_Y, 0.6); hero.userData.upper.rotation.x = 0.5; say(hero, 'Kneel down', 1800, '#ff9d5c'); await wait(1.2); },
+    async kneel(r) { await walk(hero, V(-0.4, A.hero.y, -0.6), 1.0, 0); await kneelDown(hero); hero.userData.upper.rotation.x = LEAN; say(hero, 'Kneel down', 1800, '#ff9d5c'); await wait(1.2); },
     async handsOnChest(r) { pointAt(patient.userData.anchors.chest, 0.45); stackHands(); say(hero, 'Hands on top of each other', 3200, '#ff4b6e'); await wait(3.2); },
-    async compress(r) { pointAt(patient.userData.anchors.chest, 0.55); stackHands(); await wait(0.8); say(hero, 'Push down hard!', 2400, '#ff4b6e'); await comp(10); chk(r); await grownArrives(r); patient.userData.setMood('happy'); patient.userData.upper.scale.set(1, 1, 1); say(patient, '*cough* I can breathe!', 2400, '#3ed07a'); sfx.win(); },
+    async compress(r) { pointAt(patient.userData.anchors.chest, 0.55); stackHands(); await wait(0.8); say(hero, 'Push down hard!', 2400, '#ff4b6e'); const more = comp(18); await wait(6); chk(r); await grownArrives(r); await more; patient.userData.upper.scale.set(1, 1, 1); say(grown, 'Great job! My turn now.', 2400, '#3ed07a'); sfx.good(); await wait(1.6); },
+    async lookListenFeel(r) {
+      pointAt(patient.userData.anchors.chest, 0.55); say(patient, '👀 LOOK at the chest', 2000, '#4aa3ff', 2.6); await wait(2); chk(r);
+      await tween(0.6, (k) => (hero.userData.upper.rotation.x = LEAN + 0.2 * k)); say(patient, '👂 LISTEN', 2000, '#3ed07a', 2.6); await wait(2); chk(r);
+      ikHold(hero, 'R', () => patient.userData.anchors.mouth.localToWorld(V(0.3, 0.0, 0.14)), 0.7, 'open'); say(patient, '✋ FEEL for breath', 2200, '#ff7aa8', 2.6); await wait(2.4);
+    },
+    async aed(r) {
+      stackHands(); await wait(0.6); const more = comp(6);
+      grown.visible = true; grown.position.set(8, A.grown.y, 0.8); const box = addProp('aed', V(7.3, 1.9, 1.3), 0.7);
+      tickers.push(() => { if (box.userData.down) return; box.position.copy(grown.position).add(V(-0.7, 1.0, 0.5)); });
+      await Promise.all([walk(grown, V(3.1, A.grown.y, -0.3), 2, -0.9), more]); chk(r);
+      box.userData.down = true; await arc(box, V(0.6, 0.78, 2.1), 0.6, 0.5); sfx.pop();
+      for (const [x, y] of [[-0.17, 0.2], [0.2, -0.12]]) { const pad = mesh(new THREE.BoxGeometry(0.2, 0.24, 0.02), lambert(0xffffff), x, y, x < 0 ? 0.06 : 0.11); pad.add(mesh(new THREE.BoxGeometry(0.1, 0.1, 0.01), basic(0x4aa3ff), 0, 0, 0.012)); patient.userData.anchors.chest.add(pad); props.push(pad); }
+      await wait(0.5); say(box, '🔊 “Stand back!”', 2600, '#2f9e5a', 2.2);
+      tickers.length = Math.max(0, tickers.length); hero.userData.setHand('L', 'relaxed'); hero.userData.setHand('R', 'relaxed'); ikHold(hero, 'L', () => hero.userData.upper.localToWorld(V(-0.35, 0.5, 0.4)), 0.4, 'open'); ikHold(hero, 'R', () => hero.userData.upper.localToWorld(V(0.35, 0.5, 0.4)), 0.4, 'open');
+      const z0 = hero.position.z; await tween(0.8, (k) => { hero.position.z = z0 - 0.8 * k; hero.userData.setKneel(1 - k); hero.userData.upper.rotation.x = LEAN * (1 - k); }); await wait(1.8); chk(r);
+      say(box, '🔊 “Keep pushing until help comes”', 2800, '#2f9e5a', 2.2); await wait(2.4);
+    },
+    async stillBreathing(r) { pointAt(patient.userData.anchors.chest, 0.55); say(patient, 'Zzz… 💨', 3400, '#4aa3ff', 2.6); await pulseChest(3.6, 0.05); sfx.good(); say(hero, 'Breathing!', 1800, '#3ed07a'); await wait(1.6); },
+    async rollSide(r) {
+      ikHold(hero, 'L', () => patient.userData.anchors.shoulderR.getWorldPosition(V()), 0.6, 'open'); ikHold(hero, 'R', () => patient.localToWorld(V(0.3, 1.0, 0.1)), 0.6, 'open');
+      await wait(0.8); chk(r); say(hero, 'Gently, onto the side', 2400, '#8a7dff', 4.2); await tween(1.8, (k) => toSide(k)); sfx.good(); await wait(1.4);
+    },
+    async sideCheck(r) { pointAt(patient.userData.head, 0.85); say(patient, 'Head back a little', 2400, '#4aa3ff', 2.2); await wait(2.4); chk(r); pointAt(patient.userData.legs[1].shin, 0.4); say(patient, 'Knee bent', 2200, '#8a7dff', 2.2); await wait(2); },
+    async sideCall(r) { await phoneOnHero(); chk(r); await hud.phoneType('123'); chk(r); hud.hidePhone(); say(hero, 'I am staying with you', 2400, '#3ed07a', 4.2); await pulseChest(2.6, 0.03); },
+    async keepStill(r) { pointAt(injury, 0.35); say(patient, 'Ow! My arm!', 2000, '#ff6b6b', 3.2); await wait(2); say(hero, "Don't move it", 2200, '#4aa3ff'); await wait(1.8); },
+    async cushionArm(r) {
+      const up = patient.userData.upper, c = addProp('cushion', toLocal(up, V(1.6, 1.2, 1.2)), 0.42); await wait(0.6);
+      await arc(c, toLocal(up, V(0.06, 0.1, 0.4)), 0.9, 0.5); up.attach(c); sfx.good(); patient.userData.setMood('sad'); say(patient, 'That feels better', 2200, '#3ed07a', 3.2); await wait(2.2);
+    },
+    async slingArm(r) {
+      const up = patient.userData.upper, c = addProp('triangle', toLocal(up, V(1.6, 1.2, 1.2)), 0.8); await wait(0.6);
+      await arc(c, toLocal(up, V(0.1, 0.4, 0.6)), 0.9, 0.5); c.visible = false; const s = makeSling(patient); props.push(s);
+      patient.userData.setHand('L', 'relaxed'); ikHold(patient, 'L', () => up.localToWorld(V(-0.5, 0.16, 0.12)), 0.5, 'relaxed'); sfx.good(); patient.userData.setMood('happy'); say(patient, 'A sling!', 2200, '#8a7dff', 3.2); await wait(2.2);
+    },
+    async beeSting(r) {
+      const b = addProp('bee', V(3, 5, 2), 0.8), at = () => toLocal(patient.userData.anchors.forearmMid, V(0, 0, 0.12)); tickers.push((t) => b.userData.wings.forEach((w, k) => (w.rotation.z = (k ? 1 : -1) * Math.sin(t * 45) * 0.6)));
+      say(b, 'Bzzz!', 1600, '#ffb400', 0.9); const p0 = V(3, 5, 2), p1 = at(); await tween(1.8, (k) => { b.position.lerpVectors(p0, p1, k); b.position.y += Math.sin(k * 14) * 0.25 * (1 - k); b.rotation.y = -2.2; });
+      SETUP.stung(); say(patient, 'Ouch!', 1800, '#ff6b6b', 3.2); sfx.bad(); pointAt(injury, 0.3); const p2 = V(-6, 6, 1); await tween(1.4, (k) => b.position.lerpVectors(p1, p2, k)); b.visible = false; await wait(0.8);
+    },
+    async scrape(r) {
+      const at = (x, y = 0) => toLocal(patient.userData.anchors.forearmMid, V(x, y, 0.03)); pointAt(injury, 0.24);
+      const c = addProp('bankcard', at(0.9), 0.22); await wait(0.6); c.rotation.set(-0.5, 0.2, 0); await tween(0.6, (k) => c.position.lerpVectors(at(0.9), at(0.22), k));
+      for (let i = 0; i < 2; i++) { await tween(0.5, (k) => c.position.lerpVectors(at(0.22), at(-0.22), k)); sfx.pop(); if (i) { stinger.visible = false; } await tween(0.35, (k) => c.position.lerpVectors(at(-0.22), at(0.22), k)); }
+      patient.userData.setMood('sad'); sfx.good(); say(patient, "It's out!", 2000, '#3ed07a', 3.2); await wait(1.8);
+    },
+    async washSting(r) {
+      const p = toLocal(patient.userData.anchors.forearmMid), floor = 0.78, s = addProp('soap', p.clone().add(V(0.9, 0.7, 0.5)), 0.35); await wait(0.5); await arc(s, p.clone().add(V(0, 0.12, 0)), 0.6, 0.4);
+      await tween(1, (k) => { s.position.x = p.x + Math.sin(k * 24) * 0.1; if (Math.random() < 0.2) spark(p, [0xffffff, 0xbfe9ff]); }, (t) => t); s.visible = false; chk(r);
+      const tap = makeStandTap(p.y - floor + 0.6, p.y - floor - 0.6); tap.position.set(p.x, floor, p.z); G.add(tap); props.push(tap); await tween(0.4, (k) => tap.scale.setScalar(Math.max(0.01, k)));
+      const w = tap.userData.water; w.visible = true; sfx.splash(); await tween(0.3, (k) => w.scale.set(1, Math.max(0.01, k), 1)); tickers.push((t) => w.scale.set(1 + Math.sin(t * 20) * 0.12, 1, 1)); say(patient, 'Soap and water', 2200, '#4aa3ff', 3.2); await wait(2.4); patient.userData.setMood('happy');
+    },
+    async coolSting(r) {
+      const at = patient.userData.anchors.forearmMid, p = toLocal(at, V(0, 0, 0.05)), c = addProp('cloth', p.clone().add(V(1.1, 0.8, 0.6)), 0.24); await wait(0.5); await arc(c, p, 0.8, 0.4); c.visible = false; const wrap = makeClothWrap(0.135, 0.26); wrap.position.set(0, 0, -0.085); at.add(wrap); props.push(wrap); if (injury) injury.visible = false; sfx.good(); say(wrap, 'Cold cloth: 10 minutes', 3200, '#4aa3ff', 0.9); await wait(1.2); patient.userData.setMood('happy'); await wait(2);
+    },
+    async stingDanger(r) { redFace(); patient.userData.setMood('ouch'); say(patient, "I can't breathe well!", 2400, '#ff6b6b'); await wait(1.8); chk(r); await phoneOnHero(); await hud.phoneType('123'); chk(r); say(hero, 'Ambulance, please!', 2200, '#ff6b6b'); await wait(1.6); hud.hidePhone(); },
+    async hotSigns(r) { say(patient, 'I feel dizzy…', 2400, '#ff9a3d', 3.2); await tween(3, (k) => { patient.rotation.z = Math.sin(k * 12) * 0.05; }, (t) => t); patient.rotation.z = 0; },
+    async toShade(r) { addProp('umbrella', V(1.4, 0.78, -1.7), 1); say(hero, 'Come into the shade', 2400, '#4aa3ff'); hero.position.set(3.4, A.hero.y, 0.6); await wait(0.5); await walk(patient, V(0.9, A.patient.y, -0.2), 1.9, 0.4); chk(r); sfx.good(); await wait(1.4); },
+    async feetUp(r) {
+      const q0 = patient.quaternion.clone(), p0 = patient.position.clone(), p1 = V(0.9, 0.78 + LIE_UP, 0.4);
+      await tween(1.2, (k) => { patient.quaternion.slerpQuaternions(q0, LYING, k); patient.position.lerpVectors(p0, p1, k); patient.userData.setLying(k); }); chk(r);
+      const c = addProp('cushion', V(0.6, 0.78, 0.4), 0.6); c.rotation.y = Math.PI / 2; await tween(0.7, (k) => patient.userData.legs.forEach(({ leg }) => (leg.rotation.x = -0.3 * k))); c.position.y = 0.78; sfx.good(); say(c, 'Feet up', 2400, '#8a7dff', 1.8); await wait(2.2);
+    },
+    async drinkFan(r) {
+      const cup = addProp('cup', V(0, 2.4, 1), 0.34); await wait(0.4); const mouth = () => patient.userData.anchors.mouth.localToWorld(V(0.02, -0.16, 0.16));
+      ikHold(patient, 'R', () => patient.userData.anchors.mouth.localToWorld(V(0.14, -0.14, 0.12)), 0.7, 'grip'); await tween(0.7, (k) => cup.position.lerpVectors(V(0, 2.4, 1), G.worldToLocal(mouth()), k)); cup.rotation.x = -0.5; say(patient, 'Glug glug', 1800, '#4aa3ff', 3.2); await wait(1.8); chk(r);
+      const fan = addProp('fan', V(0, 0, 0), 0.6); let wave = 0; ikHold(hero, 'R', () => hero.userData.upper.localToWorld(V(0.3 + wave * 0.12, 0.9, 0.62)), 0.5, 'grip');
+      tickers.push((t) => { wave = Math.sin(t * 9); fan.position.copy(toLocal(hero.userData.armR.userData.hand, V(0, -0.1, 0.06))); fan.rotation.set(0, -0.8, wave * 0.3); });
+      say(hero, 'Fan, fan, fan!', 2600, '#6fe0d2'); await wait(2.8); patient.userData.setMood('happy');
+    },
+    async heat123(r) { const k = addProp('clock', V(3.4, 3.4, 0), 0.9); say(k, '30 minutes', 2400, '#ff9a3d', 1.9); const [h1, h2] = k.userData.pivots; await tween(2.2, (e) => { h1.rotation.z = -e * Math.PI; h2.rotation.z = -e * 0.26; }, (t) => t); chk(r); await phoneOnHero(); await hud.phoneType('123'); chk(r); say(hero, 'Ambulance, please!', 2200, '#ff6b6b'); await wait(1.6); hud.hidePhone(); },
     async cough(r) { say(patient, 'Cough! Cough!', 2200, '#ff9d5c'); await tween(2.2, (k) => { patient.userData.upper.rotation.x = 0.3 + Math.sin(k * 30) * 0.06; }, (t) => t); },
     async slaps(r) {
       pointAt(patient.userData.anchors.back, 0.5);
-      hero.userData.setHand('R', 'flat');
-      hero.userData.busyArms = true;
       for (let i = 1; i <= 5; i++) {
-        say(hero, `Slap ${i}`, 800, '#ffb400', 4.6);
+        say(hero, tr('Slap {n}', { n: i }), 800, '#ffb400', 4.6);
         await tween(0.5, (k) => {
-          // swing the right arm up and down (simple rotation swing)
-          const t = Math.sin(k * Math.PI);
-          hero.userData.armR.rotation.set(-1.6 + t * 1.2, 0, 0.3);
+          slapBack = 1 - Math.sin(k * Math.PI);
         });
         sfx.pop();
         chk(r);
       }
     },
     async squeeze(r) {
+      hero.position.set(0.2, A.hero.y, 0); // right behind, so the arms reach round the tummy
       pointAt(patient.userData.anchors.tummy, 0.5);
       let sq = 0;
       const tg = (sd) => () => patient.userData.anchors.tummy.localToWorld(V(sd * 0.09, 0, 0.06 - 0.12 * sq));
@@ -803,7 +844,7 @@ export function createTutorial({ scene, camera, controls, studio, hud, flyCamera
       ikHold(hero, 'R', tg(1), 0.8, 'fist');
       await wait(1.2);
       for (let i = 1; i <= 5; i++) {
-        say(hero, `Squeeze ${i}`, 800, '#ffb400', 4.6);
+        say(hero, tr('Squeeze {n}', { n: i }), 800, '#ffb400', 4.6);
         sfx.pop();
         await tween(0.55, (k) => {
           sq = Math.sin(k * Math.PI);
@@ -812,7 +853,6 @@ export function createTutorial({ scene, camera, controls, studio, hud, flyCamera
         });
         chk(r);
       }
-      // the candy pops out - switch the close-up window to the patient's face so you see the relief
       insetKey = 'patientFace';
       const c = addProp('candy', toLocal(patient.userData.anchors.mouth), 0.7);
       await arc(c, V(3.4, 0.9, 1.3), 0.8, 1.2);
@@ -824,12 +864,11 @@ export function createTutorial({ scene, camera, controls, studio, hud, flyCamera
       sfx.good();
       await wait(2);
     },
-    async collapseHelp(r) { await tween(1.0, (k) => { patient.rotation.x = -k * 1.2; patient.position.y = A.patient.y + 0.4 * k; }); say(hero, 'HELP!', 1600, '#ff6b6b', 4.4); await arms(hero, UP_L, UP_R, 0.3); await wait(1.2); await grownArrives(r); },
+    async collapseHelp(r) { hero.visible = true; hero.position.set(-3, A.hero.y, 0.2); hero.rotation.y = 0.4; await tween(1.0, (k) => { patient.rotation.x = -k * Math.PI / 2; patient.position.y = A.patient.y + 0.45 * k; }); say(hero, 'HELP!', 1600, '#ff6b6b', 4.4); await arms(hero, UP_L, UP_R, 0.3); await wait(1.2); await grownArrives(r); },
     async ouchBurn(r) { pointAt(patient.userData.armR.userData.hand, 0.3); say(patient, 'Ouch! Hot!', 2200, '#ff7a3d'); await tween(2, (k) => { injury.scale.setScalar(1 + Math.sin(k * 30) * 0.15); }, (t) => t); },
     async coolTap(r) {
       const hp = toLocal(patient.userData.armR.userData.hand, V(0, -0.1, 0.05));
       pointAt(patient.userData.armR.userData.hand, 0.3);
-      // a simple sink: pipe, spout, stream of water and a basin under the hand
       const sinkG = new THREE.Group(); G.add(sinkG); props.push(sinkG);
       const metal = phong(0xdfe6ee, { shininess: 80 });
       const top = hp.y + 1.0;
@@ -847,7 +886,7 @@ export function createTutorial({ scene, camera, controls, studio, hud, flyCamera
       const stream = mesh(new THREE.CylinderGeometry(0.05, 0.05, len, 12), phong(COLORS.water, { transparent: true, opacity: 0.8 }), hp.x, bowlY - 0.05 + len / 2, hp.z);
       sinkG.add(stream);
       for (let n = 0; n < 6; n++) { // little drops falling in the stream
-        const d = mesh(new THREE.SphereGeometry(0.07, 8, 6), basic(0xffffff), hp.x, 0, hp.z); sinkG.add(d);
+        const d = mesh(new THREE.SphereGeometry(0.035, 8, 6), basic(0xffffff), hp.x, 0, hp.z); sinkG.add(d);
         tickers.push((t) => { const k = ((t * 1.4 + n / 6) % 1); d.position.y = top - 0.14 - k * len; d.position.x = hp.x + (n % 2 ? 0.07 : -0.07); });
       }
       stream.scale.set(0.01, 1, 0.01); sinkG.scale.setScalar(0.001);
@@ -871,9 +910,9 @@ export function createTutorial({ scene, camera, controls, studio, hud, flyCamera
       sfx.splash(); await wait(1.6); injury.material.color.setHex(0xffc4b0); patient.userData.setMood('happy'); sfx.good(); await wait(1.2);
     },
     async dontRemove(r) { say(patient, '🚫 Leave it on!', 2600, '#ff6b6b', 3.2); await wait(1.4); await grownArrives(r); },
-    async coolBump(r) { pointAt(injury, 0.4); const t = addProp('cloth', V(1.2, 1.4, 2.4), 0.8); await wait(0.3); await arc(t, toLocal(patient.userData.head, V(0.3, 0.55, 0.9)), 0.9, 1.2); injury.visible = false; patient.userData.setMood('happy'); sfx.good(); say(t, 'Ahh, cool!', 2000, '#6fe0d2', 1.6); await wait(1.6); },
-    async wrapIce(r) { const t = addProp('cloth', V(-1.0, 1.2, 2.6), 1.0); const i = addProp('ice', V(1.4, 1.2, 2.6), 0.8); await wait(0.6); await arc(i, V(-1.0, 1.7, 2.6), 0.7, 1.0); i.scale.setScalar(0.5); t.scale.set(1.2, 1.5, 1.2); say(t, 'Ice wrapped in a towel', 3000, '#6fe0d2', 2.6); sfx.good(); await wait(2.4); },
-    async noIce(r) { const i = addProp('ice', V(0.4, 1.8, 2.6), 0.9); say(i, '🚫 Never straight on skin!', 3600, '#ff6b6b', 2.2); await wait(2.4); await grownArrives(r); },
+    async coolBump(r) { pointAt(injury, 0.4); const t = addProp('cloth', V(-0.6, 2.4, 1.2), 0.4); await wait(0.3); await arc(t, toLocal(patient.userData.head, V(0.3, 0.42, 0.72)), 0.9, 0.5); injury.visible = false; patient.userData.setMood('happy'); sfx.good(); say(t, 'Ahh, cool!', 2000, '#6fe0d2', 1.6); await wait(1.6); },
+    async wrapIce(r) { const t = addProp('cloth', V(-0.9, 2.3, 0.9), 0.6); const i = addProp('ice', V(0.4, 2.9, 0.9), 0.5); await wait(0.6); await arc(i, V(-0.9, 2.55, 0.9), 0.7, 0.6); i.scale.setScalar(0.3); t.scale.set(0.7, 0.9, 0.7); say(t, 'Ice wrapped in a towel', 3000, '#6fe0d2', 2.6); sfx.good(); await wait(2.4); },
+    async noIce(r) { const i = addProp('ice', V(-0.9, 2.6, 0.9), 0.5); say(i, '🚫 Never straight on skin!', 3600, '#ff6b6b', 2.2); await wait(2.4); await grownArrives(r); },
   };
 
   // ---- cameras (third person up close, or the hero's eyes) ----
@@ -889,15 +928,15 @@ export function createTutorial({ scene, camera, controls, studio, hud, flyCamera
       case 'chest': return { look: w(P.upper, V(0, 0.55, 0.4)), dist: 5.2, dir: V(0.1, 0.5, 1) };
       case 'shoulder': return { look: w(P.upper, V(0, 0.9, 0.3)), dist: 5.2, dir: V(0.1, 0.5, 1) };
       case 'chokeFront': return { look: w(P.upper, V(0, 0.7, 0)), dist: 7.5, dir: V(0.3, 0.15, 1.1) };
-      case 'chokeBack': return { look: w(P.upper, V(0, 0.9, -0.1)), dist: 7.5, dir: V(-0.75, 0.15, 1) };
+      case 'chokeBack': return { look: w(P.upper, V(0, 0.9, -0.1)), dist: 7.5, dir: V(-0.15, 0.15, 1.1) };
       case 'side': return { look: w(P.upper, V(0, 0.6, 0)).add(V(-1, 0, 0)), dist: 7, dir: V(0.05, 0.25, 1) };
-      default: return { look: S.pos.clone().add(V(0, 2.4, 0)), dist: 17.5, dir: V(0.05, 0.38, 1) };
+      case 'floor': return { look: S.pos.clone().add(V(0.2, 3.0, 0)), dist: 9.2, dir: V(0.08, 0.35, 1) }; // someone lying down, and the whole helper
+      default: return { look: S.pos.clone().add(V(0, 2.4, 0)), dist: 14.5, dir: V(0.05, 0.3, 1) };
     }
   }
   function camTarget(key) {
     const f = focus(key);
     if (view.fp) {
-      // the kid's own eyes: sit just in front of the face and look where the head is pointing
       const hq = hero.userData.head.getWorldQuaternion(new THREE.Quaternion());
       const gaze = V(0, -0.18, 1).normalize().applyQuaternion(hq);
       const eye = hero.userData.head.getWorldPosition(V()).add(V(0, 0.04, 0.6).applyQuaternion(hq));
@@ -908,6 +947,7 @@ export function createTutorial({ scene, camera, controls, studio, hud, flyCamera
       }
       return { pos: eye, look: eye.clone().add(dir.multiplyScalar(4)) };
     }
+    if (key === 'floor' || key === 'wide' || key === 'chest' || key === 'shoulder') f.dist *= Math.min(1.7, Math.max(1, 0.82 / camera.aspect)); // step back on a tall phone screen
     f.look.y -= f.dist * 0.17; // keeps the subject above the caption card
     return { pos: f.look.clone().add(f.dir.normalize().multiplyScalar(f.dist)), look: f.look };
   }
@@ -929,14 +969,18 @@ export function createTutorial({ scene, camera, controls, studio, hud, flyCamera
   }
 
   // ---- playing a lesson ----
+  // The lessons play as 3D scenes. Set this to true to show the flat drawings (STEP_ILLS) instead.
+  const FLAT_DRAWINGS = false;
   async function playStep() {
     const r = ++run;
+    cancelTweens(); // the step we are leaving must not keep moving people around
     const T = TUT.topics[topic], st = T.steps[stepIdx];
     reset();
-    // Every step can have its own cartoon sketch (STEP_ILLS["topicId:stepIdx"]) - takes over from the 3D scene
     let illSvg = null;
     const stepKey = `${T.id}:${stepIdx}`;
-    if (STEP_ILLS[stepKey]) {
+    if (!FLAT_DRAWINGS) {
+      // 3D scene: nothing to draw
+    } else if (STEP_ILLS[stepKey]) {
       illSvg = STEP_ILLS[stepKey]();
     } else if (T.id === 'choking') {
       const k = st.act === 'cough' ? 'cough' : st.act === 'slaps' ? 'slaps' : st.act === 'squeeze' ? 'squeeze' : 'collapse';
@@ -945,7 +989,7 @@ export function createTutorial({ scene, camera, controls, studio, hud, flyCamera
     if (illSvg) {
       hud.showIllustration(illSvg);
       hud.setCaption({
-        chip: `${T.emoji} ${T.title}`, text: st.cap, note: st.note, step: stepIdx, total: T.steps.length,
+        chip: `${T.emoji} ${tr(T.title)}`, text: st.cap, note: st.note, step: stepIdx, total: T.steps.length,
         nextLabel: stepIdx === T.steps.length - 1 ? 'Done ✔' : 'Next ▶',
         onBack: () => { if (stepIdx > 0) { stepIdx--; playStep(); } },
         onReplay: () => playStep(),
@@ -956,14 +1000,15 @@ export function createTutorial({ scene, camera, controls, studio, hud, flyCamera
     }
     hud.hideIllustration();
     (SETUP[st.setup] || (() => {}))();
+    if (st.cam === 'hero') hero.rotation.y = 0.2; // face the camera, so raised arms do not hide the face
     hud.setCaption({
-      chip: `${T.emoji} ${T.title}`, text: st.cap, note: st.note, step: stepIdx, total: T.steps.length,
+      chip: `${T.emoji} ${tr(T.title)}`, text: st.cap, note: st.note, step: stepIdx, total: T.steps.length,
       nextLabel: stepIdx === T.steps.length - 1 ? 'Done ✔' : 'Next ▶',
       onBack: () => { if (stepIdx > 0) { stepIdx--; playStep(); } },
       onReplay: () => playStep(),
       onNext: () => { if (stepIdx < T.steps.length - 1) { stepIdx++; playStep(); } else { done.add(T.id); try { localStorage.setItem('fah-learned', JSON.stringify([...done])); } catch (e) { /* ignore */ } sfx.win(); openTopics(); } },
     });
-    insetKey = st.zoom || null; insetFrame.firstChild.textContent = st.zoomLabel ? '🔍 ' + st.zoomLabel : '🔍 Close-up';
+    insetKey = st.zoom || null; insetFrame.firstChild.textContent = st.zoomLabel ? '🔍 ' + tr(st.zoomLabel) : tr('🔍 Close-up');
     try {
       await goCam(st.cam);
       chk(r);
@@ -973,7 +1018,7 @@ export function createTutorial({ scene, camera, controls, studio, hud, flyCamera
   }
 
   function openTopics() {
-    run++; reset(); topic = null; active = true;
+    run++; cancelTweens(); reset(); topic = null; active = true;
     hud.hideCaption(); hud.clearBursts(); hud.hideSay();
     hud.hideIllustration();
     hud.viewBtn.classList.remove('hidden');
@@ -983,8 +1028,8 @@ export function createTutorial({ scene, camera, controls, studio, hud, flyCamera
     hud.showTopics({ topics: TUT.topics, done, onPick: (i) => { topic = i; stepIdx = 0; playStep(); }, onBack: () => { stop(); onMenu && onMenu(); } });
   }
   let onMenu = null;
-  function stop() { hud.hideIllustration && hud.hideIllustration(); hero.userData.setHeadVisible(true); camera.fov = 45; camera.updateProjectionMatrix(); run++; active = false; topic = null; hud.hideCaption(); hud.clearBursts(); hud.hidePhone(); hud.viewBtn.classList.add('hidden'); controls.enabled = true; }
+  function stop() { hud.hideIllustration && hud.hideIllustration(); hero.userData.setHeadVisible(true); camera.fov = 45; camera.updateProjectionMatrix(); run++; if (active) cancelTweens(); active = false; topic = null; hud.hideCaption(); hud.clearBursts(); hud.hidePhone(); hud.viewBtn.classList.add('hidden'); controls.enabled = true; }
   try { JSON.parse(localStorage.getItem('fah-learned') || '[]').forEach((x) => done.add(x)); } catch (e) { /* ignore */ }
 
-  return { renderInset, dbg: () => { const f = focus(camKey); return JSON.stringify({ key: camKey, look: f.look, t: camTarget(camKey) }); }, playAt(t, i) { topic = t; stepIdx = i; active = true; hud.viewBtn.classList.remove('hidden'); return playStep(); }, preview, open(menuCb) { onMenu = menuCb; hud.showHomeBar(true); openTopics(); }, stop, applyView, setHero, getHero, reset, isActive: () => active, hasTopic: () => topic !== null, openTopics, backToTopics: openTopics };
+  return { renderInset, dbg: () => { const f = focus(camKey); return JSON.stringify({ key: camKey, look: f.look, t: camTarget(camKey) }); }, playAt(t, i) { topic = t; stepIdx = i; active = true; hud.viewBtn.classList.remove('hidden'); return playStep(); }, preview, openAt(t, menuCb) { onMenu = menuCb; hud.showHomeBar(true); S.group.visible = true; return this.playAt(t, 0); }, open(menuCb) { onMenu = menuCb; hud.showHomeBar(true); openTopics(); }, stop, applyView, setHero, getHero, reset, isActive: () => active, hasTopic: () => topic !== null, openTopics, backToTopics: openTopics };
 }
